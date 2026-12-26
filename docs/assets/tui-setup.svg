@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 364" role="img" aria-labelledby="title desc">
+  <title id="title">pi-telnyx guided setup, review step</title>
+  <desc id="desc">Step 5 of 5. The card lists who pi calls, the voice agent, and the caller ID, then the three changes setup will make, with a warning that the number moves off another application.</desc>
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+      .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .t { fill: #E8F1EE; } .m { fill: #8FA39C; } .d { fill: #5E716B; } .g { fill: #2BE4A7; } .w { fill: #E6984F; }
+    </style>
+  </defs>
+  <rect width="640" height="364" rx="14" fill="#0B1114"/>
+  <rect x="0.75" y="0.75" width="638.5" height="362.5" rx="13.25" fill="none" stroke="#1E2A31" stroke-width="1.5"/>
+  <circle cx="22" cy="20" r="5.5" fill="#FF5F57"/><circle cx="40" cy="20" r="5.5" fill="#FEBC2E"/><circle cx="58" cy="20" r="5.5" fill="#28C840"/>
+  <text class="sans m" x="320" y="25" font-size="12" text-anchor="middle">/telnyx setup</text>
+  <line x1="0" y1="40" x2="640" y2="40" stroke="#1E2A31" stroke-width="1.5"/>
+
+  <rect x="24" y="64" width="592" height="256" rx="10" fill="none" stroke="#2BE4A7" stroke-opacity="0.85" stroke-width="1.4"/>
+  <rect x="38" y="56" width="168" height="16" fill="#0B1114"/>
+  <text class="mono g" x="44" y="69" font-weight="700">pi-telnyx · Review</text>
+  <rect x="490" y="56" width="112" height="16" fill="#0B1114"/>
+  <text class="mono" x="596" y="69" text-anchor="end"><tspan class="g">●●●●●</tspan><tspan class="d"> 5/5</tspan></text>
+
+  <g class="mono">
+    <text class="m" x="62" y="98">You</text><text class="t" x="190" y="98">Ada · +1 555-123-0000</text>
+    <text class="m" x="62" y="120">Voice agent</text><text class="t" x="190" y="120">Pi, on "pi-telnyx voice agent"</text>
+    <text class="m" x="62" y="142">Calls from</text><text class="t" x="190" y="142">+1 312-555-0100</text>
+    <text class="m" x="44" y="184">When you press enter, pi will:</text>
+    <text class="g" x="62" y="206">1.</text><text class="t" x="86" y="206">Create the voice agent "pi-telnyx voice agent"</text>
+    <text class="g" x="62" y="228">2.</text><text class="t" x="86" y="228">Route +1 312-555-0100 to the voice agent</text>
+    <text class="w" x="86" y="250">It now goes to Main IVR. Calls to it will reach</text>
+    <text class="w" x="86" y="270">the voice agent.</text>
+    <text class="g" x="62" y="292">3.</text><text class="t" x="86" y="292">Save settings and the key (owner-only files)</text>
+  </g>
+
+  <rect x="38" y="312" width="206" height="16" fill="#0B1114"/>
+  <text class="mono" x="44" y="325"><tspan class="g">enter</tspan><tspan class="d"> set up · </tspan><tspan class="g">esc</tspan><tspan class="d"> back</tspan></text>
+</svg>

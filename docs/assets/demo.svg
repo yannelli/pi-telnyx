@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">pi-telnyx demo in the pi terminal</title>
+  <desc id="desc">The user asks pi to call before merging. pi runs phone_call, the call completes in two minutes, and pi acts on the two answers.</desc>
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; }
+      .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .t { fill: #E8F1EE; }
+      .m { fill: #8FA39C; }
+      .g { fill: #2BE4A7; }
+      .a { fill: #E6984F; }
+      .in { opacity: 0; animation: in 0.35s ease-out both; }
+      .flash { opacity: 0; animation: flash 1.5s linear both; }
+      @keyframes in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+      @keyframes flash { 0% { opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
+      .cursor { animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        .in { animation: none; opacity: 1; }
+        .flash { animation: none; opacity: 0; }
+        .cursor { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="540" rx="14" fill="#0B1114"/>
+  <rect x="0.75" y="0.75" width="958.5" height="538.5" rx="13.25" fill="none" stroke="#1E2A31" stroke-width="1.5"/>
+  <circle cx="24" cy="22" r="6" fill="#FF5F57"/>
+  <circle cx="44" cy="22" r="6" fill="#FEBC2E"/>
+  <circle cx="64" cy="22" r="6" fill="#28C840"/>
+  <text class="sans m" x="480" y="27" font-size="13" text-anchor="middle">pi · ~/code/shop</text>
+  <line x1="0" y1="44" x2="960" y2="44" stroke="#1E2A31" stroke-width="1.5"/>
+
+  <g class="in" style="animation-delay: 0.2s">
+    <rect x="28" y="68" width="3" height="48" rx="1.5" fill="#E6984F"/>
+    <text class="mono t" x="44" y="87">Tests pass. Call me before you merge. I need to decide on the</text>
+    <text class="mono t" x="44" y="109">migration, and someone has to sign off on QA.</text>
+  </g>
+
+  <text class="mono in" x="28" y="156" style="animation-delay: 1.2s"><tspan class="g">●</tspan><tspan class="t" font-weight="700"> phone_call</tspan><tspan class="m">  to: me · purpose: the Friday release · 2 questions</tspan></text>
+
+  <text class="mono m flash" x="44" y="182" style="animation-delay: 1.8s">↳ Calling Ada (+1 555-123-0000) · 0:06</text>
+  <text class="mono m flash" x="44" y="182" style="animation-delay: 3.3s">↳ On the call with Ada · 1:12 · they said: "Saturday at nine."</text>
+  <text class="mono in" x="44" y="182" style="animation-delay: 4.8s"><tspan class="g">✓ Call to Ada (+1 555-123-0000): completed.</tspan><tspan class="m"> Length 2:14.</tspan></text>
+  <text class="mono m in" x="44" y="206" style="animation-delay: 5.0s">  It ended because the voice agent hung up.</text>
+
+  <text class="mono t in" x="28" y="254" style="animation-delay: 5.8s">Ada answered both questions:</text>
+  <text class="mono in" x="28" y="282" style="animation-delay: 6.2s"><tspan class="a">  1.</tspan><tspan class="m"> Run the migration during business hours?</tspan><tspan class="t"> No, Saturday at 9:00.</tspan></text>
+  <text class="mono in" x="28" y="308" style="animation-delay: 6.6s"><tspan class="a">  2.</tspan><tspan class="m"> Who signs off on QA?</tspan><tspan class="t"> Grace, by Thursday.</tspan></text>
+
+  <text class="mono t in" x="28" y="356" style="animation-delay: 7.4s">Scheduling the migration for Saturday 9:00 and merging after</text>
+  <text class="mono t in" x="28" y="380" style="animation-delay: 7.6s">Grace signs off.</text>
+
+  <g class="in" style="animation-delay: 8.2s">
+    <line x1="28" y1="452" x2="932" y2="452" stroke="#1E2A31" stroke-width="1.5"/>
+    <text class="mono g" x="28" y="486">❯</text>
+    <rect class="cursor" x="46" y="473" width="9" height="18" fill="#E8F1EE"/>
+    <text class="sans m" x="932" y="486" font-size="13" text-anchor="end">pi-telnyx · phone_call ready</text>
+  </g>
+</svg>

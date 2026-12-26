@@ -1,0 +1,155 @@
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { CallBrief } from "./brief.ts";
+import { loadApiKey, loadConfig, saveConfig } from "./config.ts";
+import { describeTarget, resolveTarget } from "./phone.ts";
+import { dial, explainFailure, loadReady } from "./ready.ts";
+import { summaryLine } from "./report.ts";
+import { lostTrack, type Runtime } from "./runtime.ts";
+import { telnyxSetupService } from "./setup-core.ts";
+import { runDialogSetup, statusLines, verifyAgent } from "./setup.ts";
+import { forgetCalls, loadStore } from "./store.ts";
+import { openManager, type InitialScreen, type ManagerPorts } from "./ui/manager.ts";
+import { openSetupWizard, type WizardResult } from "./ui/wizard.ts";
+
+const SUBCOMMANDS = [
+  { value: "setup", label: "setup", description: "Guided setup: key, voice agent, caller ID" },
+  { value: "test", label: "test", description: "Call yourself now" },
+  { value: "contacts", label: "contacts", description: "Add, edit, or delete contacts" },
+  { value: "history", label: "history", description: "Recent calls and their transcripts" },
+  { value: "settings", label: "settings", description: "Confirmations, call length, voicemail" },
+  { value: "hangup", label: "hangup", description: "Hang up a call in progress" },
+  { value: "status", label: "status", description: "Check the setup" },
+];
+
+export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void {
+  const paths = runtime.paths;
+
+  pi.registerCommand("telnyx", {
+    description: "Phone calls: manage, set up, test, or hang up",
+    getArgumentCompletions: (prefix: string) => {
+      const items = SUBCOMMANDS.filter((item) => item.value.startsWith(prefix.trim().toLowerCase()));
+      return items.length > 0 ? items : null;
+    },
+    handler: async (args: string, ctx: ExtensionCommandContext) => {
+      runtime.attach(ctx);
+      const subcommand = (args.trim().split(/\s+/)[0] ?? "").toLowerCase();
+      try {
+        await route(subcommand, ctx);
+      } catch (error) {
+        ctx.ui.notify((error as Error).message, "error");
+      }
+    },
+  });
+
+  async function route(subcommand: string, ctx: ExtensionCommandContext): Promise<void> {
+    if (subcommand === "test") return testCall(ctx);
+    if (subcommand === "hangup") return hangup(ctx);
+    if (ctx.mode !== "tui") {
+      if (subcommand === "setup") {
+        await runDialogSetup(ctx, paths);
+        return;
+      }
+      ctx.ui.notify((await statusLines(paths)).join("\n"), "info");
+      return;
+    }
+    if (subcommand === "setup") {
+      await setup(ctx);
+      return;
+    }
+    if (subcommand === "" || subcommand === "status") return manage(ctx);
+    if (subcommand === "contacts" || subcommand === "history" || subcommand === "settings") return manage(ctx, subcommand);
+    ctx.ui.notify(`Unknown subcommand "${subcommand}". Run /telnyx, or use ${SUBCOMMANDS.map((item) => item.value).join(", ")}.`, "warning");
+  }
+
+  /** The manager, reopened after setup or a hangup so its status stays current. */
+  async function manage(ctx: ExtensionCommandContext, initial?: InitialScreen): Promise<void> {
+    let screen = initial;
+    for (;;) {
+      const action = await openManager(ctx.ui, await ports(), screen);
+      screen = undefined;
+      if (action.kind === "setup") {
+        const result = await setup(ctx);
+        if (result.testCall) return;
+        continue;
+      }
+      if (action.kind === "test") return testCall(ctx);
+      if (action.kind === "hangup") {
+        try {
+          await runtime.hangup(action.callId);
+          ctx.ui.notify("Hanging up.", "info");
+        } catch (error) {
+          ctx.ui.notify((error as Error).message, "warning");
+        }
+        continue;
+      }
+      return;
+    }
+  }
+
+  async function ports(): Promise<ManagerPorts> {
+    const [config, apiKey, store] = await Promise.all([loadConfig(paths), loadApiKey(paths), loadStore(paths)]);
+    return {
+      config,
+      keySource: apiKey?.source,
+      calls: store.calls,
+      live: () => runtime.live.list(),
+      saveConfig: (next) => saveConfig(paths, next),
+      clearHistory: async () => {
+        await forgetCalls(paths);
+      },
+      verify: () => verifyAgent(config, apiKey),
+    };
+  }
+
+  async function setup(ctx: ExtensionCommandContext): Promise<WizardResult> {
+    const [config, apiKey] = await Promise.all([loadConfig(paths), loadApiKey(paths)]);
+    const result = await openSetupWizard(ctx.ui, {
+      config,
+      envKey: apiKey?.source === "env" ? apiKey.key : undefined,
+      savedKey: apiKey?.source === "file" ? apiKey.key : undefined,
+      service: telnyxSetupService(paths, config.baseUrl),
+    });
+    if (result.testCall) await testCall(ctx);
+    else if (result.config) ctx.ui.notify("Phone calls are ready. Ask pi to call you, or run /telnyx test.", "info");
+    return result;
+  }
+
+  /** Calls the owner without blocking pi. The live widget shows the call. */
+  async function testCall(ctx: ExtensionCommandContext): Promise<void> {
+    const ready = await loadReady(paths);
+    if ("error" in ready) throw new Error(ready.error.replace("Ask the user to run", "Run"));
+    const target = resolveTarget("me", ready.config.owner, ready.config.contacts);
+    if ("error" in target) throw new Error(target.error);
+    const brief: CallBrief = {
+      purpose: "a test of phone calls from pi",
+      tldr: "This is a test call from the pi-telnyx extension. If you can hear me, calls from pi work.",
+      questions: ["Can you hear me clearly?"],
+    };
+    const record = await dial(ready, target, brief).catch((error: unknown) => {
+      throw new Error(explainFailure(error, "placing the test call"));
+    });
+    ctx.ui.notify(`Calling ${describeTarget(target)}. Pick up to meet ${ready.config.agentName}.`, "info");
+    runtime.followInBackground(record, ready, brief.purpose, {
+      done: (finished) => runtime.notify(summaryLine(finished), finished.outcome === "completed" ? "info" : "warning"),
+      failed: (error) => runtime.notify(lostTrack(error, record), "error"),
+    });
+  }
+
+  async function hangup(ctx: ExtensionCommandContext): Promise<void> {
+    const live = runtime.live.list();
+    if (live.length === 0) {
+      ctx.ui.notify("No calls in progress.", "info");
+      return;
+    }
+    let call = live[0];
+    if (live.length > 1) {
+      const labels = live.map((item) => `${item.who} · ${item.purpose}`);
+      const picked = await ctx.ui.select("Hang up which call?", labels);
+      if (picked === undefined) return;
+      call = live[labels.indexOf(picked)];
+    }
+    if (!call) return;
+    await runtime.hangup(call.callId);
+    ctx.ui.notify(`Hanging up on ${call.who}.`, "info");
+  }
+}

@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" role="img" aria-labelledby="title desc">
+  <title id="title">pi-telnyx: your agent can call you</title>
+  <desc id="desc">A live phone call between the pi coding agent's voice assistant and its user. The agent gives a TLDR, asks two questions, and sends the answers back to pi.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A0F12"/>
+      <stop offset="1" stop-color="#0E1A1E"/>
+    </linearGradient>
+    <radialGradient id="glowGreen" cx="0.74" cy="0.42" r="0.45">
+      <stop offset="0" stop-color="#2BE4A7" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#2BE4A7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRust" cx="0.08" cy="0.95" r="0.4">
+      <stop offset="0" stop-color="#DE5E28" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#DE5E28" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#2BE4A7" fill-opacity="0.07"/>
+    </pattern>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16222A"/>
+      <stop offset="1" stop-color="#0A0F12"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+      .b { opacity: 0; animation: rise 0.5s ease-out both; }
+      .b1 { animation-delay: 0.3s; }
+      .b2 { animation-delay: 1.3s; }
+      .b3 { animation-delay: 2.1s; }
+      .b4 { animation-delay: 3.1s; }
+      .b5 { animation-delay: 3.9s; }
+      @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      .live { animation: pulse 1.6s ease-in-out infinite; }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+      .bar { transform-box: fill-box; transform-origin: center; animation: wave 1.1s ease-in-out infinite; }
+      .bar:nth-child(2) { animation-delay: -0.2s; }
+      .bar:nth-child(3) { animation-delay: -0.5s; }
+      .bar:nth-child(4) { animation-delay: -0.1s; }
+      .bar:nth-child(5) { animation-delay: -0.7s; }
+      .bar:nth-child(6) { animation-delay: -0.3s; }
+      .bar:nth-child(7) { animation-delay: -0.9s; }
+      .bar:nth-child(8) { animation-delay: -0.4s; }
+      .bar:nth-child(9) { animation-delay: -0.6s; }
+      @keyframes wave { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+      @media (prefers-reduced-motion: reduce) {
+        .b, .live, .bar { animation: none; opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1280" height="480" fill="url(#bg)"/>
+  <rect width="1280" height="480" fill="url(#dots)"/>
+  <rect width="1280" height="480" fill="url(#glowGreen)"/>
+  <rect width="1280" height="480" fill="url(#glowRust)"/>
+
+  <g transform="translate(80 92) scale(0.75)">
+    <rect width="128" height="128" rx="28" fill="url(#tile)"/>
+    <rect x="0.75" y="0.75" width="126.5" height="126.5" rx="27.25" fill="none" stroke="#2BE4A7" stroke-opacity="0.22" stroke-width="1.5"/>
+    <rect x="20" y="46" width="60" height="13" rx="2" fill="#DE5E28"/>
+    <rect x="30" y="59" width="13" height="45" rx="2" fill="#A33B1A"/>
+    <rect x="57" y="59" width="13" height="45" rx="2" fill="#E6984F"/>
+    <g fill="none" stroke="#2BE4A7" stroke-linecap="round" stroke-width="6.5">
+      <path d="M84 39 A11 11 0 0 1 95 50"/>
+      <path d="M84 27 A23 23 0 0 1 107 50" stroke-opacity="0.72"/>
+      <path d="M84 15 A35 35 0 0 1 119 50" stroke-opacity="0.42"/>
+    </g>
+    <circle cx="84" cy="50" r="4.5" fill="#2BE4A7"/>
+  </g>
+
+  <text class="sans" x="78" y="272" font-size="68" font-weight="800" letter-spacing="-2" fill="#E8F1EE"><tspan fill="#E6984F">pi</tspan>-telnyx</text>
+  <text class="sans" x="80" y="320" font-size="30" font-weight="600" fill="#2BE4A7">Your agent can call you.</text>
+  <text class="sans" x="80" y="358" font-size="18" fill="#8FA39C">Phone calls for pi and pi-rust coding agents,</text>
+  <text class="sans" x="80" y="382" font-size="18" fill="#8FA39C">powered by Telnyx Voice AI.</text>
+  <g transform="translate(80 404)">
+    <rect width="456" height="38" rx="10" fill="#11181D" stroke="#1E2A31"/>
+    <text class="mono" x="16" y="24" font-size="15" fill="#8FA39C">$ <tspan fill="#E8F1EE">pi install git:github.com/yannelli/pi-telnyx</tspan></text>
+  </g>
+
+  <g>
+    <rect x="712" y="52" width="496" height="384" rx="22" fill="#10171B" stroke="#1E2A31" stroke-width="1.5"/>
+    <circle class="live" cx="744" cy="88" r="6" fill="#2BE4A7"/>
+    <text class="sans" x="758" y="93" font-size="13" font-weight="700" letter-spacing="1.6" fill="#2BE4A7">LIVE</text>
+    <text class="mono" x="802" y="93" font-size="13" fill="#8FA39C">1:42</text>
+    <text class="sans" x="846" y="93" font-size="13" fill="#8FA39C">Ada · +1 555-123-0000</text>
+    <g fill="#2BE4A7">
+      <rect class="bar" x="1108" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1117" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1126" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1135" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1144" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1153" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1162" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1171" y="76" width="4" height="24" rx="2"/>
+      <rect class="bar" x="1180" y="76" width="4" height="24" rx="2"/>
+    </g>
+    <line x1="712" y1="114" x2="1208" y2="114" stroke="#1E2A31" stroke-width="1.5"/>
+
+    <g class="b b1">
+      <rect x="736" y="132" width="376" height="62" rx="16" fill="#17232A"/>
+      <text class="sans" x="754" y="158" font-size="15" fill="#E8F1EE">Hi Ada, it's Pi with a quick update on</text>
+      <text class="sans" x="754" y="180" font-size="15" fill="#E8F1EE">the Friday release. Got a minute?</text>
+    </g>
+    <g class="b b2">
+      <rect x="1036" y="206" width="148" height="40" rx="16" fill="#143A2E"/>
+      <text class="sans" x="1168" y="231" font-size="15" text-anchor="end" fill="#CFF7E9">Sure, go ahead.</text>
+    </g>
+    <g class="b b3">
+      <rect x="736" y="258" width="376" height="62" rx="16" fill="#17232A"/>
+      <text class="sans" x="754" y="284" font-size="15" fill="#E8F1EE">Tests pass. Should the migration run</text>
+      <text class="sans" x="754" y="306" font-size="15" fill="#E8F1EE">during business hours?</text>
+    </g>
+    <g class="b b4">
+      <rect x="1000" y="332" width="184" height="40" rx="16" fill="#143A2E"/>
+      <text class="sans" x="1168" y="357" font-size="15" text-anchor="end" fill="#CFF7E9">No. Saturday at nine.</text>
+    </g>
+    <g class="b b5">
+      <circle cx="746" cy="404" r="9" fill="#2BE4A7" fill-opacity="0.16"/>
+      <path d="M741.5 404.5 l3 3 l6 -6.5" fill="none" stroke="#2BE4A7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text class="sans" x="764" y="409" font-size="14" font-weight="600" fill="#2BE4A7">Done in 2:14 · answers and transcript sent back to pi</text>
+    </g>
+  </g>
+</svg>

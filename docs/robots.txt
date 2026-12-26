@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yannelli.github.io/pi-telnyx/sitemap.xml

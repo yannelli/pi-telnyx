@@ -1,0 +1,310 @@
+<p align="center">
+  <a href="https://yannelli.github.io/pi-telnyx/">
+    <img src="docs/assets/banner.svg" width="100%" alt="pi-telnyx: your agent can call you. A voice agent calls you, gives a TLDR, asks its questions, and sends the answers back to the pi coding agent.">
+  </a>
+</p>
+
+<h1 align="center">pi-telnyx: phone calls for pi and pi-rust coding agents</h1>
+
+<p align="center">
+  <b>Your agent can call you.</b> It gives you a spoken TLDR, asks what it needs to know, and gets the transcript back.
+</p>
+
+<p align="center">
+  <a href="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2BE4A7?labelColor=0A0F12"></a>
+  <a href="https://github.com/earendil-works/pi"><img alt="pi package" src="https://img.shields.io/badge/pi-package-E6984F?labelColor=0A0F12"></a>
+  <a href="https://github.com/yannelli/pi-rust"><img alt="Works with pi-rust" src="https://img.shields.io/badge/works%20with-pi--rust-DE5E28?labelColor=0A0F12"></a>
+  <a href="https://developers.telnyx.com/docs/inference/ai-assistants/no-code-voice-assistant"><img alt="Telnyx Voice AI" src="https://img.shields.io/badge/Telnyx-Voice%20AI-2BE4A7?labelColor=0A0F12"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#in-the-terminal">In the terminal</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#the-phone_call-tool">Tool reference</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#faq">FAQ</a>
+</p>
+
+pi-telnyx is an extension for the [pi](https://github.com/earendil-works/pi) coding agent and its Rust port [pi-rust](https://github.com/yannelli/pi-rust). It adds a `phone_call` tool that places a real phone call through [Telnyx](https://telnyx.com). The pi agent passes a short TLDR and a few questions. A Telnyx voice agent calls you or a contact, delivers the TLDR, asks the questions one at a time, recaps the answers, and hangs up. pi gets the outcome and the transcript and keeps working.
+
+<p align="center">
+  <img src="docs/assets/demo.svg" width="100%" alt="Terminal demo: the user asks pi to call before merging. pi runs phone_call, the call completes in 2 minutes 14 seconds, and pi schedules the migration based on the two answers.">
+</p>
+
+## What it is for
+
+- **Decisions while you are away.** A long refactor finishes at night, and pi calls you to ask which of two migration plans to run.
+- **A spoken status report.** "Call me when the deploy is done and tell me what changed."
+- **Questions for other people.** pi calls a teammate or a vendor, asks three questions, and reports the answers.
+- **Approvals with a human in the loop.** The agent stops, calls, and waits for a yes or no before it does something you asked it to check first.
+
+| | Push notification | SMS | pi-telnyx |
+| --- | --- | --- | --- |
+| Reaches you away from the screen | Yes | Yes | Yes |
+| Asks follow-up questions | No | One reply at a time | Yes, in one call |
+| Answers come back to the agent | No | Needs a webhook | Yes, as the tool result |
+| Needs a public URL | Depends | Yes, for replies | No |
+
+## Quick start
+
+You need a [Telnyx account](https://telnyx.com/sign-up), an [API key](https://portal.telnyx.com/#/app/api-keys), and one [Telnyx phone number](https://portal.telnyx.com/#/app/numbers/search-numbers) to call from.
+
+**1. Install.** The same command works in pi and pi-rust:
+
+```sh
+pi install git:github.com/yannelli/pi-telnyx
+```
+
+To try it for one session without installing, run `pi -e git:github.com/yannelli/pi-telnyx`.
+
+**2. Set up.** In pi, run:
+
+```text
+/telnyx
+```
+
+The first screen leads with **Set up phone calls**. The guided setup takes about two minutes and walks five steps: connect Telnyx, about you, voice agent, caller ID, and review. It checks your key live, lists your assistants and numbers with what each one is wired to, and changes nothing in Telnyx until you confirm the review. It ends by offering to call you.
+
+**3. Ask pi to call you.**
+
+```text
+Run the full test suite. If anything fails, call me and ask whether to fix it now or open an issue.
+```
+
+```text
+Call Grace at +15559870000 and ask whether the staging database can be reset tonight, and who should be told.
+```
+
+## In the terminal
+
+<p align="center">
+  <img src="docs/assets/tui-live.svg" width="100%" alt="A live call in pi: the phone_call row shows the call, and a widget above the editor shows the clock, a moving waveform, the last thing the callee said, and that Esc hangs up.">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/tui-setup.svg" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the three changes setup will make."></td>
+    <td width="50%"><img src="docs/assets/tui-manager.svg" alt="The /telnyx manager: a setup checklist, a live call, and a menu for test calls, contacts, recent calls, and settings."></td>
+  </tr>
+  <tr>
+    <td><b>Guided setup.</b> Five steps with progress dots. It shows each step's effect before it applies anything, and a retry after an error never creates a second voice agent.</td>
+    <td><b>One place to manage calls.</b> <code>/telnyx</code> checks the voice agent against Telnyx, shows live calls, and opens contacts, recent calls, and settings.</td>
+  </tr>
+</table>
+
+- **The call, live, above the editor.** While a call runs, a widget shows the running clock, a moving waveform, and the last thing said. Esc hangs up a call pi waits on. Background calls end with `/telnyx hangup`.
+- **A confirm card, not a yes/no box.** Before pi calls a number outside your contacts, it shows who, why, the TLDR, and each question. Press <kbd>enter</kbd> to call, <kbd>s</kbd> to call and save the number as a contact, or <kbd>esc</kbd> to stop.
+- **Results you can read at a glance.** The tool row shows the outcome, the length, how the call ended, and the recap. <kbd>ctrl</kbd>+<kbd>o</kbd> expands it to the questions and the full transcript.
+- **Recent calls.** The manager keeps the last 50 calls with their transcripts in an owner-only file. Turn this off in Settings.
+- **Terminal-native.** It uses your pi theme in truecolor or 256 colors, your keybindings, clickable OSC 8 links to the Telnyx portal, and a "waiting for you" program status while a dialog is open.
+- **Reduced motion.** With `PI_REDUCED_MOTION=1`, the waveform and the spinners stand still. The SVG images in this README honor `prefers-reduced-motion`.
+- **First run.** The first interactive start after install shows one notice pointing at `/telnyx`.
+- **RPC clients too.** In RPC mode, such as editors that drive pi, setup and confirmations fall back to plain dialogs, and live calls show in the status line.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Agent as pi agent
+    participant Ext as pi-telnyx
+    participant Telnyx as Telnyx Voice AI
+    participant Phone as Your phone
+    Agent->>Ext: phone_call(purpose, tldr, questions)
+    Ext->>Telnyx: POST /v2/texml/ai_calls (brief as dynamic variables)
+    Telnyx->>Phone: Ring, then greet: "Hi Ada, it's Pi with a quick update…"
+    Phone-->>Telnyx: Conversation: TLDR, questions, recap
+    loop every 2.5 seconds
+        Ext->>Telnyx: Call status and conversation messages
+        Ext-->>Agent: Progress: "On the call · 1:12 · they said …"
+    end
+    Telnyx-->>Ext: Quality record: the call ended
+    Ext-->>Agent: Outcome, questions, transcript
+```
+
+- **One voice agent, briefed per call.** The Telnyx AI Assistant's instructions are `{{call_instructions}}` and its greeting is `{{call_greeting}}`. Each call fills both with [dynamic variables](https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables), so one assistant handles every call and every update to the call script ships with the extension.
+- **No webhooks and no public URL.** The extension polls the Telnyx REST API for the call status, the conversation messages, and the [call quality record](https://developers.telnyx.com/docs/inference/ai-insights/call-quality), which Telnyx writes when the call ends. It works behind NAT, on a laptop, and over SSH.
+- **A call script for the phone.** The voice agent confirms it is a good time, gives the TLDR in two or three sentences, asks one question per turn, asks one follow-up when an answer is vague, recaps the answers, and hangs up with its hangup tool. Third parties hear that it is an AI assistant and who it calls for.
+- **Answers from the recap.** The voice agent reads the answers back before it hangs up, and the person can correct them. pi reads the answers from that recap in the transcript, so the extension makes no extra model call.
+- **Low latency on the line.** Setup uses the Telnyx defaults for voice: `zai-org/GLM-5.3-Flash` to talk and `deepgram/flux` to transcribe, with end-of-turn detection that waits for the person to finish. See [Choosing models](https://developers.telnyx.com/docs/inference/ai-assistants/choosing-models).
+
+## The `phone_call` tool
+
+| Parameter | Required | Meaning |
+| --- | --- | --- |
+| `to` | No | `me` (the default), a saved contact name, or an E.164 number such as `+15551234567` |
+| `purpose` | Yes | Completes "calling about …", for example `the Friday release` |
+| `tldr` | Yes | What they need to know, in two or three spoken sentences |
+| `questions` | No | Up to 8 questions, most important first |
+| `context` | No | Facts the voice agent may use to answer their questions. It is never read out. |
+| `callee_name` | No | The person's name, when they are not a saved contact |
+| `background` | No | `true` returns right after dialing. The transcript arrives as a message when the call ends. |
+
+The result starts with one of these outcomes, then lists the questions and the transcript:
+
+| Outcome | Meaning |
+| --- | --- |
+| `completed` | The person spoke. Answers are in the transcript. |
+| `no_response` | The call connected but nobody spoke, usually voicemail. The voice agent leaves a short message. |
+| `not_answered` | Busy, no answer, or the call failed. |
+| `hung_up` | You or pi stopped the call. Press Esc during a call to hang up. |
+| `timed_out` | The call outlived the time limit plus two minutes. |
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/telnyx` | Opens the manager: setup health, live calls, test call, contacts, recent calls, settings |
+| `/telnyx setup` | The guided setup |
+| `/telnyx test` | Calls you now, without blocking pi |
+| `/telnyx contacts` | Add, edit, or delete contacts |
+| `/telnyx history` | Recent calls and their transcripts |
+| `/telnyx settings` | Confirmations, call length, ring time, voicemail, history |
+| `/telnyx hangup` | Hangs up a call in progress |
+| `/telnyx status` | Checks the setup. In RPC mode it prints the check as text. |
+
+## Configuration
+
+Setup and the manager write these files, so you rarely edit them by hand.
+
+| Path | Contents |
+| --- | --- |
+| `~/.pi/agent/ext/telnyx.json` | Settings |
+| `~/.pi/agent/ext/telnyx/keys.json` | The API key, with mode `0600` |
+| `~/.pi/agent/ext/telnyx/state.json` | Recent calls and the first-run notice, with mode `0600` |
+| `TELNYX_API_KEY` | Overrides the saved key |
+| `PI_CODING_AGENT_DIR` | Moves `~/.pi/agent`, as in pi |
+| `PI_REDUCED_MOTION=1` | Stops the waveform and spinner animations |
+
+```json
+{
+  "assistantId": "assistant-6207ab25-b185-478f-b2ef-85159e226727",
+  "texmlAppId": "2468013579246801357",
+  "from": "+13125550100",
+  "agentName": "Pi",
+  "owner": { "name": "Ada", "number": "+15551230000" },
+  "contacts": { "Grace": "+15559870000" },
+  "confirmCalls": "unlisted",
+  "maxMinutes": 10,
+  "ringSeconds": 30,
+  "voicemail": true,
+  "keepHistory": true
+}
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `confirmCalls` | `unlisted` | `unlisted` asks before calling a number that is not you or a contact. `always` asks every time. `never` does not ask. |
+| `maxMinutes` | `10` | Longest call, 1 to 240 minutes |
+| `ringSeconds` | `30` | How long to ring before giving up, 5 to 120 seconds |
+| `voicemail` | `true` | Detect answering machines and leave a short message |
+| `keepHistory` | `true` | Keep the last 50 calls and transcripts for Recent calls |
+| `agentName` | `Pi` | The name the voice agent gives on calls |
+| `contacts` | `{}` | Names pi can call without a number, and without a confirm dialog |
+| `baseUrl` | `https://api.telnyx.com/v2` | Use `https://api-sandbox.telnyx.com/v2` to test against the [Telnyx API sandbox](https://api-sandbox.telnyx.com/) |
+
+To change the voice, the language, or the models, edit the assistant in the [Telnyx portal](https://portal.telnyx.com). pi-telnyx sets only its instructions, its greeting, and the two fallback variables for inbound calls.
+
+## Safety and cost
+
+- **You approve unknown numbers.** With the default `confirmCalls`, pi shows the number, the TLDR, and the questions, and calls only after you confirm. In print and JSON modes, where pi has no dialog, calls to unlisted numbers are refused.
+- **The voice agent says it is an AI.** Its greeting to anyone but you says it is an AI assistant and who it calls for, and it confirms if asked.
+- **Emergency numbers are refused.** Short numbers such as 911 or 112 are not valid E.164 numbers, and the tool guidelines tell the agent never to call emergency services.
+- **Calls cost money.** Telnyx bills each call for voice minutes and AI Assistant usage. See [Telnyx pricing](https://telnyx.com/pricing). `maxMinutes` caps each call.
+- **Get consent for automated calls.** In the US, the FCC ruled in February 2024 that AI-generated voices count as "artificial" voices under the TCPA, so these calls need the prior express consent of the person called ([FCC 24-17](https://www.fcc.gov/document/fcc-confirms-tcpa-applies-ai-technologies-generate-human-voices)). Call people who agreed to hear from your agent, and check the rules where you and they live.
+- **The API key stays local.** pi-telnyx sends it only to `baseUrl`, which must use HTTPS. It never appears in tool results or logs. See [SECURITY.md](SECURITY.md).
+
+## FAQ
+
+### How do I make my AI coding agent call me on the phone?
+
+Install pi-telnyx in pi or pi-rust, run `/telnyx` to set it up, and ask the agent to call you, for example "call me when the build is green and ask whether to deploy." The agent uses the `phone_call` tool, and a Telnyx voice agent rings your phone.
+
+### Does pi-telnyx work with pi-rust?
+
+Yes. pi-rust runs TypeScript extensions on its embedded QuickJS engine, so the same package loads in pi-rust and in upstream pi. In pi-rust it runs without Node.js.
+
+### Do I need a server, a webhook, or a public URL?
+
+No. pi-telnyx polls the Telnyx REST API while the call runs, so it works on a laptop behind NAT or over SSH.
+
+### How does the agent get the answers?
+
+The voice agent recaps the answers at the end of the call and lets the person correct them. The tool result contains the questions and the full transcript, and pi reads the answers from the recap.
+
+### Can pi call people other than me?
+
+Yes. Pass a contact name or an E.164 number in `to`. Numbers that are not you or a saved contact need your confirmation first, by default.
+
+### What happens if nobody answers or voicemail picks up?
+
+The result says `not_answered` or `no_response`. On voicemail, the voice agent leaves a message of about 20 seconds with the TLDR and does not ask the questions.
+
+### Can a call run in the background?
+
+Yes. With `background: true`, the tool returns right after dialing, pi keeps working, and the transcript arrives as a message when the call ends.
+
+### How do I stop a call?
+
+Press Esc while pi waits on the call, or run `/telnyx hangup` for a call in the background. pi-telnyx hangs up and returns what was said so far.
+
+### How much does a call cost?
+
+Telnyx bills each call for voice minutes and for AI Assistant usage. Rates depend on the destination country. See [Telnyx pricing](https://telnyx.com/pricing), and set `maxMinutes` to cap each call.
+
+### Can I use a different voice, language, or model?
+
+Yes. Change them on the assistant in the Telnyx portal. pi-telnyx sets only the instructions, the greeting, and two fallback variables, so your other settings stay.
+
+### Is this an official Telnyx project?
+
+No. pi-telnyx is an independent open-source extension that uses the public Telnyx API. Telnyx is a trademark of Telnyx LLC.
+
+## Troubleshooting
+
+| Message | Fix |
+| --- | --- |
+| `Phone calls are not set up` | Run `/telnyx` and pick **Set up phone calls**. |
+| `Telnyx rejected the API key` | Create a key in the [portal](https://portal.telnyx.com/#/app/api-keys) and run `/telnyx setup` again, or fix `TELNYX_API_KEY`. |
+| `has no phone line` | Turn on telephony for the assistant in the Telnyx portal, or let setup create a new voice agent. |
+| `needs the user's confirmation, and pi has no UI` | Save the number as a contact with `/telnyx contacts`, or run pi interactively. |
+| `/telnyx` shows **needs attention** | The voice agent was deleted or edited in Telnyx. Run setup again. |
+| Every call ends `not_answered` | Check that the caller ID number is on the assistant's TeXML application (setup offers to move it) and that your account can call the destination country. |
+
+## Development
+
+```sh
+npm install
+npm run check   # TypeScript, no emit
+npm test        # node:test against a local mock of the Telnyx API
+```
+
+The tests need Node 22.19 or later, which runs TypeScript directly. They never call Telnyx.
+
+| Path | Contents |
+| --- | --- |
+| `src/index.ts` | Wiring: the tool, the command, the background-call message, first-run notice |
+| `src/tool.ts` | The `phone_call` tool and its renderers |
+| `src/command.ts` | `/telnyx` and its subcommands |
+| `src/runtime.ts` | Live calls, the widget, hangups, and Recent calls |
+| `src/brief.ts` | The call script: instructions and greeting for each call |
+| `src/call.ts` | Dialing and following a call until it ends |
+| `src/telnyx.ts` | The Telnyx REST client |
+| `src/setup-core.ts` | Setup plans and the changes they apply, shared by the wizard and the RPC dialogs |
+| `src/ui/` | The TUI: wizard, manager screens, confirm card, live widget, renderers, and the kit they share |
+| `docs/telnyx-api.md` | The Telnyx endpoints used, and the date the docs were read |
+
+The UI tests drive the real components with key presses and read the rendered text, so a broken screen fails `npm test`.
+
+## Related
+
+- [pi](https://github.com/earendil-works/pi), the coding agent
+- [pi-rust](https://github.com/yannelli/pi-rust), the Rust port of pi
+- [pi-rust-extensions](https://github.com/yannelli/pi-rust-extensions), native Rust extensions for pi-rust
+- [Telnyx AI Assistants](https://developers.telnyx.com/docs/inference/ai-assistants/no-code-voice-assistant) and [outbound AI calls](https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-ai-call)
+
+## License
+
+[MIT](LICENSE) © 2026 Ryan Yannelli

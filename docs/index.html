@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pi-telnyx: phone calls for pi and pi-rust coding agents</title>
+  <meta name="description" content="pi-telnyx lets the pi and pi-rust coding agents place real phone calls through Telnyx. A voice agent gives you a spoken TLDR, asks its questions, recaps the answers, and returns the transcript to pi. No webhooks or public URL.">
+  <link rel="canonical" href="https://yannelli.github.io/pi-telnyx/">
+  <meta name="theme-color" content="#0A0F12">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="pi-telnyx">
+  <meta property="og:title" content="pi-telnyx: your agent can call you">
+  <meta property="og:description" content="Phone calls for pi and pi-rust coding agents. A Telnyx voice agent gives you a TLDR, asks its questions, and sends the answers back to pi.">
+  <meta property="og:url" content="https://yannelli.github.io/pi-telnyx/">
+  <meta property="og:image" content="https://yannelli.github.io/pi-telnyx/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="pi-telnyx: a live call where the voice agent gives a TLDR and asks a question, with the answers sent back to pi.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="pi-telnyx: your agent can call you">
+  <meta name="twitter:description" content="Phone calls for pi and pi-rust coding agents, powered by Telnyx Voice AI.">
+  <meta name="twitter:image" content="https://yannelli.github.io/pi-telnyx/assets/og.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://yannelli.github.io/pi-telnyx/#app",
+        "name": "pi-telnyx",
+        "description": "An extension for the pi and pi-rust coding agents that places phone calls through Telnyx. A voice agent delivers a TLDR, asks questions, recaps the answers, and returns the transcript to the agent.",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "AI coding agent extension",
+        "operatingSystem": "macOS, Linux, Windows",
+        "softwareRequirements": "pi or pi-rust, a Telnyx account",
+        "url": "https://yannelli.github.io/pi-telnyx/",
+        "downloadUrl": "https://github.com/yannelli/pi-telnyx",
+        "license": "https://opensource.org/licenses/MIT",
+        "image": "https://yannelli.github.io/pi-telnyx/assets/og.png",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Ryan Yannelli", "url": "https://github.com/yannelli" },
+        "keywords": "pi coding agent, pi-rust, Telnyx, phone call, voice AI, AI agent, human in the loop"
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://yannelli.github.io/pi-telnyx/#code",
+        "name": "pi-telnyx",
+        "codeRepository": "https://github.com/yannelli/pi-telnyx",
+        "programmingLanguage": "TypeScript",
+        "runtimePlatform": ["pi", "pi-rust"],
+        "license": "https://opensource.org/licenses/MIT",
+        "targetProduct": { "@id": "https://yannelli.github.io/pi-telnyx/#app" }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://yannelli.github.io/pi-telnyx/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I make my AI coding agent call me on the phone?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Install pi-telnyx in pi or pi-rust with pi install git:github.com/yannelli/pi-telnyx, run /telnyx for the guided setup, and ask the agent to call you. The agent uses the phone_call tool, and a Telnyx voice agent rings your phone." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does pi-telnyx work with pi-rust?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. pi-rust runs TypeScript extensions on its embedded QuickJS engine, so the same package loads in pi-rust and in upstream pi. In pi-rust it runs without Node.js." }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need a server, a webhook, or a public URL?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. pi-telnyx polls the Telnyx REST API while the call runs, so it works on a laptop behind NAT or over SSH." }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the agent get the answers from the call?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The voice agent recaps the answers at the end of the call and lets the person correct them. The tool result contains the questions and the full transcript, and pi reads the answers from the recap." }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if nobody answers or voicemail picks up?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The tool result says not_answered or no_response. On voicemail, the voice agent leaves a message of about 20 seconds with the TLDR." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can pi call people other than me?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pass a contact name or an E.164 number. By default, numbers that are not you or a saved contact need your confirmation before pi calls them." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --ink: #0A0F12; --panel: #10171B; --line: #1E2A31; --text: #E8F1EE; --muted: #8FA39C;
+      --green: #2BE4A7; --rust: #DE5E28; --amber: #E6984F;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--ink); color: var(--text); font: 17px/1.6 var(--sans);
+      background-image: radial-gradient(circle at 80% 0%, rgba(43, 228, 167, 0.12), transparent 40%),
+        radial-gradient(circle at 0% 100%, rgba(222, 94, 40, 0.1), transparent 40%);
+      background-attachment: fixed;
+    }
+    a { color: var(--green); }
+    main, header, footer { width: min(1100px, 100% - 40px); margin: 0 auto; }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+    nav .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 800; }
+    nav .brand img { width: 32px; height: 32px; }
+    nav .links { display: flex; gap: 20px; font-size: 15px; }
+    nav .links a { color: var(--muted); text-decoration: none; }
+    nav .links a:hover { color: var(--text); }
+    .hero { padding: 48px 0 32px; text-align: center; }
+    .hero h1 { font-size: clamp(40px, 7vw, 72px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; }
+    .hero h1 .pi { color: var(--amber); }
+    .hero .tagline { color: var(--green); font-size: clamp(22px, 3.4vw, 30px); font-weight: 600; margin: 0 0 12px; }
+    .hero .lede { color: var(--muted); max-width: 680px; margin: 0 auto 28px; }
+    .install { display: inline-flex; align-items: center; gap: 12px; max-width: 100%; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 10px 18px; font: 15px var(--mono); }
+    .install code { overflow-x: auto; white-space: nowrap; }
+    .install .prompt { color: var(--muted); }
+    .install button { flex: none; background: var(--green); color: var(--ink); border: 0; border-radius: 8px;
+      padding: 8px 14px; font: 600 14px var(--sans); cursor: pointer; }
+    .install button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    .shot { margin: 40px 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
+    .shot img { display: block; width: 100%; height: auto; }
+    section { padding: 40px 0; border-top: 1px solid var(--line); }
+    section h2 { font-size: clamp(26px, 3.6vw, 34px); letter-spacing: -0.02em; margin: 0 0 20px; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); font-size: 16px; }
+    ol.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+    ol.steps li { counter-increment: step; position: relative; padding: 16px 16px 16px 60px; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 14px; }
+    ol.steps li::before { content: counter(step); position: absolute; left: 16px; top: 14px; width: 30px; height: 30px;
+      border-radius: 50%; background: rgba(43, 228, 167, 0.14); color: var(--green); font-weight: 700;
+      display: grid; place-items: center; }
+    pre { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto;
+      font: 14px/1.5 var(--mono); }
+    code { font-family: var(--mono); }
+    kbd { font: 13px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; color: var(--text); }
+    .table { overflow-x: auto; }
+    .shot.wide { overflow-x: auto; }
+    .shot.wide img { min-width: 760px; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+    summary { cursor: pointer; font-weight: 600; }
+    details p { color: var(--muted); margin: 10px 0 0; }
+    footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      nav .links { display: none; }
+      .install { width: 100%; text-align: left; }
+      .install code { white-space: normal; overflow-wrap: anywhere; }
+      ol.steps li { padding-left: 54px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main">
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="32" height="32">pi-telnyx</a>
+      <div class="links">
+        <a href="#how">How it works</a>
+        <a href="#tool">Tool</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/yannelli/pi-telnyx">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1><span class="pi">pi</span>-telnyx</h1>
+      <p class="tagline">Your agent can call you.</p>
+      <p class="lede">An extension for the <a href="https://github.com/earendil-works/pi">pi</a> and <a href="https://github.com/yannelli/pi-rust">pi-rust</a> coding agents. It places a real phone call through Telnyx, gives a spoken TLDR, asks its questions, recaps the answers, and returns the transcript to pi.</p>
+      <div class="install">
+        <code><span class="prompt">$ </span><span id="cmd">pi install git:github.com/yannelli/pi-telnyx</span></code>
+        <button type="button" id="copy" aria-label="Copy the install command">Copy</button>
+      </div>
+    </div>
+
+    <div class="shot"><img src="assets/banner.svg" width="1280" height="480" alt="A live call: the voice agent says it has an update on the Friday release, asks whether the migration should run during business hours, and hears Saturday at nine. The answers go back to pi."></div>
+
+    <section aria-labelledby="why">
+      <h2 id="why">Built for the moments you are away from the screen</h2>
+      <div class="grid">
+        <div class="card"><h3>Decisions, not pings</h3><p>pi calls when it needs a choice, asks one question per turn, and keeps working with your answer.</p></div>
+        <div class="card"><h3>No webhooks</h3><p>The extension polls the Telnyx API. It works on a laptop, behind NAT, and over SSH.</p></div>
+        <div class="card"><h3>A script for the phone</h3><p>Short sentences, one question at a time, a recap you can correct, and a clean hangup.</p></div>
+        <div class="card"><h3>You approve new numbers</h3><p>Calls to anyone but you and your contacts need a confirm. Third parties hear that it is an AI.</p></div>
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li><b>pi calls the tool.</b> It passes a purpose, a TLDR written to be spoken, and up to eight questions.</li>
+        <li><b>Telnyx dials.</b> pi-telnyx starts an outbound AI call with <code>POST /v2/texml/ai_calls</code> and passes the call script as dynamic variables to one stored Telnyx AI Assistant.</li>
+        <li><b>The voice agent talks.</b> It checks that now is a good time, gives the TLDR, asks the questions, recaps the answers, and hangs up.</li>
+        <li><b>pi gets the result.</b> The extension follows the call status, the conversation, and the quality record, then returns the outcome and the transcript.</li>
+      </ol>
+      <div class="shot"><img src="assets/demo.svg" width="960" height="540" loading="lazy" alt="Terminal: pi runs phone_call, the call completes in 2:14, and pi acts on the two answers."></div>
+    </section>
+
+    <section aria-labelledby="tui">
+      <h2 id="tui">A phone line that lives in your terminal</h2>
+      <div class="shot wide" tabindex="0"><img src="assets/tui-live.svg" width="1280" height="330" loading="lazy" alt="A live call in pi: a widget above the editor shows the clock, a moving waveform, the last thing said, and that Esc hangs up."></div>
+      <div class="grid">
+        <div class="card"><h3>Guided setup</h3><p>Five steps with live key checks. Nothing changes in Telnyx until you confirm the review, and it ends by calling you.</p></div>
+        <div class="card"><h3>One manager</h3><p><code>/telnyx</code> checks your voice agent, shows live calls, and opens contacts, recent calls, and settings.</p></div>
+        <div class="card"><h3>A real confirm card</h3><p>Who, why, the TLDR, and every question before pi dials. <kbd>s</kbd> calls and saves the contact.</p></div>
+        <div class="card"><h3>Readable results</h3><p>The tool row shows the outcome and the recap. Expand it for the questions and the full transcript.</p></div>
+      </div>
+      <div class="grid" style="margin-top:16px;align-items:start">
+        <div class="shot" style="margin:0"><img src="assets/tui-setup.svg" width="640" height="364" loading="lazy" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the three changes setup will make."></div>
+        <div class="shot" style="margin:0"><img src="assets/tui-manager.svg" width="640" height="452" loading="lazy" alt="The /telnyx manager: a setup checklist, a live call, and a menu for test calls, contacts, recent calls, and settings."></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="start">
+      <h2 id="start">Quick start</h2>
+      <p>You need a <a href="https://telnyx.com/sign-up">Telnyx account</a>, an <a href="https://portal.telnyx.com/#/app/api-keys">API key</a>, and one Telnyx phone number.</p>
+      <pre><code>pi install git:github.com/yannelli/pi-telnyx
+
+# in pi: the guided setup, then a test call
+/telnyx
+
+# then ask pi
+Run the tests. If anything fails, call me and ask whether to fix it now.</code></pre>
+    </section>
+
+    <section id="tool" aria-labelledby="tool-title">
+      <h2 id="tool-title">The <code>phone_call</code> tool</h2>
+      <div class="table">
+        <table>
+          <thead><tr><th>Parameter</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>to</code></td><td><code>me</code> (the default), a contact name, or an E.164 number</td></tr>
+            <tr><td><code>purpose</code></td><td>Completes "calling about …"</td></tr>
+            <tr><td><code>tldr</code></td><td>Two or three spoken sentences</td></tr>
+            <tr><td><code>questions</code></td><td>Up to 8, most important first</td></tr>
+            <tr><td><code>context</code></td><td>Facts for follow-up questions, never read out</td></tr>
+            <tr><td><code>background</code></td><td>Return at once and deliver the transcript later</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">FAQ</h2>
+      <details open><summary>How do I make my AI coding agent call me on the phone?</summary><p>Install pi-telnyx in pi or pi-rust, run <code>/telnyx</code> for the guided setup, and ask the agent to call you. The agent uses the <code>phone_call</code> tool, and a Telnyx voice agent rings your phone.</p></details>
+      <details><summary>Does pi-telnyx work with pi-rust?</summary><p>Yes. pi-rust runs TypeScript extensions on its embedded QuickJS engine, so the same package loads in pi-rust and in upstream pi. In pi-rust it runs without Node.js.</p></details>
+      <details><summary>Do I need a server, a webhook, or a public URL?</summary><p>No. pi-telnyx polls the Telnyx REST API while the call runs.</p></details>
+      <details><summary>How does the agent get the answers from the call?</summary><p>The voice agent recaps the answers at the end of the call and lets the person correct them. The tool result contains the questions and the full transcript, and pi reads the answers from the recap.</p></details>
+      <details><summary>What happens if nobody answers or voicemail picks up?</summary><p>The result says <code>not_answered</code> or <code>no_response</code>. On voicemail, the voice agent leaves a message of about 20 seconds with the TLDR.</p></details>
+      <details><summary>Can pi call people other than me?</summary><p>Yes. Pass a contact name or an E.164 number. By default, numbers that are not you or a saved contact need your confirmation first.</p></details>
+      <details><summary>Is this an official Telnyx project?</summary><p>No. pi-telnyx is an independent open-source extension that uses the public Telnyx API.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    <p>pi-telnyx is MIT licensed. <a href="https://github.com/yannelli/pi-telnyx">Source on GitHub</a> · <a href="llms.txt">llms.txt</a> · Telnyx is a trademark of Telnyx LLC.</p>
+  </footer>
+
+  <script>
+    document.getElementById("copy").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(document.getElementById("cmd").textContent);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Select and copy";
+      }
+      setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+  </script>
+</body>
+</html>
