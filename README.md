@@ -49,27 +49,13 @@ pi-telnyx is an extension for the [pi](https://github.com/earendil-works/pi) cod
 
 You need a [Telnyx account](https://telnyx.com/sign-up), an [API key](https://portal.telnyx.com/#/app/api-keys), and one [Telnyx phone number](https://portal.telnyx.com/#/app/numbers/search-numbers) to call from.
 
-**1. Install one version.** For **pi-rust**, use the [release archive](https://github.com/yannelli/pi-telnyx/releases/latest) for your machine. It runs as a standalone executable without Node.js or Bun installed. For example, on Apple silicon:
-
-```sh
-pi install https://github.com/yannelli/pi-telnyx/releases/latest/download/pi-telnyx-darwin-arm64.tar.gz
-```
-
-Use the same URL with the filename for your OS and CPU:
-
-| OS | ARM64 | x64 |
-| --- | --- | --- |
-| macOS | `pi-telnyx-darwin-arm64.tar.gz` | `pi-telnyx-darwin-x64.tar.gz` |
-| Linux (glibc) | `pi-telnyx-linux-arm64.tar.gz` | `pi-telnyx-linux-x64.tar.gz` |
-| Windows | `pi-telnyx-win32-arm64.tar.gz` | `pi-telnyx-win32-x64.tar.gz` |
-
-If you already installed from Git, run `pi remove git:github.com/yannelli/pi-telnyx` before installing the archive. Both versions use the same settings, key, and history. `pi update` checks the `latest` URL for new releases.
-
-For **upstream pi**, install the TypeScript extension from Git. This also works on pi-rust if you prefer QuickJS or there isn't a binary for your platform:
+**1. Install.** Use the same command in pi and pi-rust:
 
 ```sh
 pi install git:github.com/yannelli/pi-telnyx
 ```
+
+Upstream pi runs the TypeScript extension. On pi-rust the extension automatically downloads the matching binary and falls back to TypeScript if needed. [How runtime selection works](#does-pi-telnyx-work-with-pi-rust).
 
 To try it for one session without installing, run `pi -e git:github.com/yannelli/pi-telnyx`.
 
@@ -253,7 +239,14 @@ Install pi-telnyx in pi or pi-rust, run `/telnyx` to set it up, and ask the agen
 
 ### Does pi-telnyx work with pi-rust?
 
-Yes. The [release archives](#quick-start) use pi-rust's [native extension protocol](https://github.com/yannelli/pi-rust/blob/main/docs/extensions/native-protocol.md). Installing from Git always loads TypeScript, even on pi-rust. Both use the same `phone_call` tool and `/telnyx` command.
+Yes. On the first load of each installed package version, pi-telnyx checks for pi-rust and downloads the matching [release archive](https://github.com/yannelli/pi-telnyx/releases) in the background. It uses `curl`, verifies the SHA-256 checksum against the release's `SHA256SUMS`, and extracts the executable with `tar`. Releases cover macOS, Linux (glibc), and Windows on ARM64 and x64. No separate Node.js or Bun install is needed.
+
+The binary takes over only after it completes the [native extension handshake](https://github.com/yannelli/pi-rust/blob/main/docs/extensions/native-protocol.md). If you use `/telnyx` or `phone_call` before it's ready, that session stays on TypeScript. Both runtimes share your settings, key, and history. Calls are never replayed.
+
+- Set `PI_TELNYX_RUNTIME=ts` before starting pi to skip binary downloads and always run TypeScript.
+- `pi --offline` uses an already cached binary or stays on TypeScript without downloading.
+- If download, verification, or startup fails, pi-telnyx quietly uses TypeScript until the next package version. To retry sooner, delete the matching version directory under `~/.pi/agent/ext/telnyx/native/` and restart pi.
+- If you installed a release archive directly, remove that install with `pi remove <archive URL>` before switching to Git. Only the Git or npm package includes the TypeScript fallback.
 
 ### Do I need a server, a webhook, or a public URL?
 
@@ -330,8 +323,10 @@ Pushing a stable `vX.Y.Z` tag matching `package.json` starts the [release workfl
 
 | Path | Contents |
 | --- | --- |
-| `native/` | pi-rust JSON-RPC transport, dialogs, and terminal rendering |
-| `src/index.ts` | Wiring: the tool, the command, the background-call message, first-run notice |
+| `native/` | Standalone executable, dialogs, and terminal rendering |
+| `src/native/` | Release verification, cache, and JSON-RPC client |
+| `src/index.ts` | Runtime selection and registration |
+| `src/extension.ts` | Shared tool, command, background-call message, and first-run notice |
 | `src/tool.ts` | The `phone_call` tool and its renderers |
 | `src/command.ts` | `/telnyx` and its subcommands |
 | `src/runtime.ts` | Live calls, the widget, hangups, and Recent calls |

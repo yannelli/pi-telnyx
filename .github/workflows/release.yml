@@ -81,5 +81,5 @@ jobs:
         run: |
           sha256sum pi-telnyx-*.tar.gz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --generate-notes --notes "For pi-rust, run \`pi install <archive URL>\` with the asset for your OS and CPU. For pi, use \`pi install git:github.com/yannelli/pi-telnyx@$GITHUB_REF_NAME\`." \
+            --generate-notes --notes "Install on pi or pi-rust with \`pi install git:github.com/yannelli/pi-telnyx@$GITHUB_REF_NAME\`. On pi-rust the extension selects the matching binary automatically." \
             pi-telnyx-*.tar.gz SHA256SUMS

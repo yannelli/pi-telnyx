@@ -2,8 +2,7 @@
 
 ## [Unreleased]
 
-- Standalone pi-rust release archives for macOS, Linux, and Windows on ARM64 and x64. Git installs still load the TypeScript extension.
-
+- Git installs on pi-rust automatically download the matching macOS, Linux, or Windows binary. They quietly fall back to TypeScript on failure. Upstream pi stays on TypeScript.
 - `/telnyx voice`: change the voice, speed, noise cancelling, background sound, recording, interruptions, silence limits, and speech-to-text from the terminal, saved to Telnyx in one update.
 - Search the Telnyx voices and hear a sample before picking one.
 - Play or delete a call's recording in Recent calls.
