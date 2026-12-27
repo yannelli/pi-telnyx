@@ -22,6 +22,9 @@ describe("voice settings", () => {
     assert.equal(describeValue(empty, setting("noise")), "off");
     assert.equal(summarize(empty), "default voice · records calls");
     assert.equal(summarize(before), "Clara · noise cancelling · not recorded");
+    const listed = draftOf();
+    write(listed, setting("voice"), "Telnyx.Ultra.db6b0ed5-d5d3-463d-ae85-518a07d3c2b4");
+    assert.equal(describeValue(listed, setting("voice")), "Telnyx Ultra voice");
   });
 
   it("offers only what the voice, engine, and recording support", () => {

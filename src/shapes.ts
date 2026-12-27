@@ -47,7 +47,7 @@ export interface AssistantSettings {
 }
 
 export interface Voice {
-  /** What voice_settings.voice takes, such as Telnyx.Ultra.Clara. */
+  /** What voice_settings.voice takes, such as Telnyx.KokoroTTS.af_heart. */
   id: string;
   name: string;
   provider: string;
