@@ -52,6 +52,26 @@ class Delivery(unittest.TestCase):
             self.assertTrue(path.startswith("/") and not urlsplit(path).netloc, path)
             self.assertTrue((SITE / path[1:]).is_file(), path)
 
+    def test_scripts(self):
+        scripts = set(self.home.values("script", "src") + self.error.values("script", "src"))
+        pending = list(scripts)
+        while pending:
+            source = (SITE / pending.pop().lstrip("/")).read_text()
+            for path in re.findall(r'(?:from |import\()"\./([^"]+)"', source):
+                if "/" + path not in scripts:
+                    scripts.add("/" + path)
+                    pending.append("/" + path)
+        self.assertEqual(scripts, {"/" + path.name for path in SITE.glob("*.js")})
+
+    def test_receiver_fallback(self):
+        receiver, = [attrs for tag, attrs in self.home.tags
+                     if tag == "img" and attrs["src"] == "/assets/receiver.webp"]
+        self.assertEqual(receiver["alt"], "")
+        self.assertIn("/assets/receiver-small.webp", receiver["srcset"])
+        self.assertEqual(int(receiver["width"]) * 1160, int(receiver["height"]) * 1240)
+        self.assertTrue(any(tag == "script" and "data-receiver" in attrs
+                            for tag, attrs in self.home.tags))
+
     def test_discovery(self):
         meta = {a.get("property", a.get("name")): a.get("content")
                 for tag, a in self.home.tags if tag == "meta"}
