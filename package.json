@@ -1,6 +1,6 @@
 {
   "name": "pi-telnyx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Phone calls for pi and pi-rust coding agents. The agent calls you or anyone through Telnyx, gives a spoken TLDR, asks its questions, and gets the transcript back.",
   "type": "module",
   "license": "MIT",

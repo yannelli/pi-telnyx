@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://pi-telnyx.ryanyannelli.com/">
-    <img src="brand/cover.jpg" width="100%" alt="pi-telnyx: a close-up of a cobalt receiver with a mint band across its handle.">
+    <img src="brand/cover.jpg" width="100%" alt="pi-telnyx: a rust-orange phone receiver beside the GitHub icon and yannelli/pi-telnyx.">
   </a>
 </p>
 
@@ -83,24 +83,29 @@ Call Grace at +15559870000 and ask whether the staging database can be reset ton
   <img src="docs/assets/live.png" width="820" alt="A live call in pi: the phone_call row shows the call, and a widget above the editor shows the clock, the last thing said, and how to hang up.">
 </p>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/setup.png" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the changes setup will make."></td>
-    <td width="50%"><img src="docs/assets/voice.png" alt="Voice and sound: the voice, speed, noise cancelling, background sound, and recording, with one change not saved yet."></td>
-  </tr>
-  <tr>
-    <td><b>Guided setup.</b> Five steps with progress dots. It shows each step's effect before it applies anything, and a retry after an error never creates a second voice agent.</td>
-    <td><b>Voice and sound.</b> Filter the voices on your Telnyx account by language, gender, age, and provider, hear one, and pick it. Set noise cancelling, recording, and turn taking on the same screen.</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/assets/ask.png" alt="A question during a call: Ada asks how long the deploy will take, pi answers with phone_reply, and the voice agent tells her."></td>
-    <td width="50%"><img src="docs/assets/cost.png" alt="Cost and speed: the voice engine, model, voice API, phone network, noise cancelling, and voicemail check, adding up to about $0.07 a minute."></td>
-  </tr>
-  <tr>
-    <td><b>Ask pi during a call.</b> The voice agent can put a question to pi while the person waits. pi answers in a sentence or two.</td>
-    <td><b>Cost and speed.</b> The price of a minute and of a call with your settings, and how fast the voice agent replies.</td>
-  </tr>
-</table>
+**Guided setup.** Five steps with progress dots. It shows each step's effect before it applies anything, and a retry after an error never creates a second voice agent.
+
+<p align="center">
+  <img src="docs/assets/setup.png" width="680" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the changes setup will make.">
+</p>
+
+**Voice and sound.** Filter the voices on your Telnyx account by language, gender, age, and provider, hear one, and pick it. Set noise cancelling, recording, and turn taking on the same screen.
+
+<p align="center">
+  <img src="docs/assets/voice.png" width="680" alt="Voice and sound: the voice, speed, noise cancelling, background sound, and recording, with one change not saved yet.">
+</p>
+
+**Ask pi during a call.** The voice agent can put a question to pi while the person waits. pi answers in a sentence or two.
+
+<p align="center">
+  <img src="docs/assets/ask.png" width="680" alt="A question during a call: Ada asks how long the deploy will take, pi answers with phone_reply, and the voice agent tells her.">
+</p>
+
+**Cost and speed.** The price of a minute and of a call with your settings, and how fast the voice agent replies.
+
+<p align="center">
+  <img src="docs/assets/cost.png" width="680" alt="Cost and speed: the voice engine, model, voice API, phone network, noise cancelling, and voicemail check, adding up to about $0.07 a minute.">
+</p>
 
 - **The call, live, above the editor.** While a call runs, a widget shows the running clock, a moving waveform, and the last thing said. Esc hangs up a call pi waits on. Background calls end with `/telnyx hangup`.
 - **A confirm card, not a yes/no box.** Before pi calls a number outside your contacts, it shows who, why, the TLDR, and each question. Press <kbd>enter</kbd> to call, <kbd>s</kbd> to call and save the number as a contact, or <kbd>esc</kbd> to stop.

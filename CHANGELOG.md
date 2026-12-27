@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 - Git installs on pi-rust automatically download the matching macOS, Linux, or Windows binary. They quietly fall back to TypeScript on failure. Upstream pi stays on TypeScript.
 - `/telnyx model`: choose the main model and a backup from Telnyx's live list, or use OpenRouter, OpenAI, or any compatible URL with your own key.
 - Ask pi during calls: the voice agent can ask pi a question mid-call, and pi answers with the new `phone_reply` tool. Off by default.
