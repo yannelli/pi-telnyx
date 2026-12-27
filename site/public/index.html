@@ -6,10 +6,12 @@
   <title>pi-telnyx — Phone calls for the pi coding agent</title>
   <meta name="description" content="Let pi or pi-rust call you with a question, read back your answer, and keep working. An open-source extension powered by the Telnyx API.">
   <link rel="canonical" href="https://pi-telnyx.ryanyannelli.com/">
-  <meta name="theme-color" content="#122436">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fdf8f2">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#21150e">
   <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
   <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js"></script>
   <script src="/site.js" defer></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="pi-telnyx">
@@ -19,12 +21,12 @@
   <meta property="og:image" content="https://pi-telnyx.ryanyannelli.com/assets/social.jpg">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="pi-telnyx: Phone calls for your coding agent. A cobalt receiver cut into plates, with a mint band across its handle.">
+  <meta property="og:image:alt" content="pi-telnyx: Phone calls for your coding agent. An orange receiver cut into plates, with an amber band across its handle.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="pi-telnyx — Your coding agent can call you">
   <meta name="twitter:description" content="Answer a question or approve a deploy by phone. An open-source extension for pi and pi-rust.">
   <meta name="twitter:image" content="https://pi-telnyx.ryanyannelli.com/assets/social.jpg">
-  <meta name="twitter:image:alt" content="pi-telnyx: Phone calls for your coding agent. A cobalt receiver cut into plates, with a mint band across its handle.">
+  <meta name="twitter:image:alt" content="pi-telnyx: Phone calls for your coding agent. An orange receiver cut into plates, with an amber band across its handle.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -47,6 +49,10 @@
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 64 64">
+      <path class="mark-receiver" d="M33.259 42.785A16.779 16.779 0 0 0 33.259 21.215L16.886 1.703A4.794 4.794 0 0 0 10.132 1.112L1.502 8.353A1.918 1.918 0 0 0 1.266 11.055L7.704 18.727A1.918 1.918 0 0 0 9.708 19.336L13.31 18.29A5.993 5.993 0 0 1 19.572 20.193L25.73 27.532A6.951 6.951 0 0 1 25.73 36.468L19.572 43.807A5.993 5.993 0 0 1 13.31 45.71L9.708 44.664A1.918 1.918 0 0 0 7.704 45.273L1.266 52.945A1.918 1.918 0 0 0 1.502 55.647L10.132 62.888A4.794 4.794 0 0 0 16.886 62.297Z"/>
+      <path class="mark-cursor" d="M41.01 56.09A1.918 1.918 0 0 1 42.928 54.172L61.265 54.172A1.918 1.918 0 0 1 63.182 56.09L63.182 62.082A1.918 1.918 0 0 1 61.265 64L42.928 64A1.918 1.918 0 0 1 41.01 62.082Z"/>
+    </symbol>
     <symbol id="arrow" viewBox="0 0 24 24">
       <path d="M5 19 19 5M5.5 5H19v13.5"/>
     </symbol>
@@ -54,6 +60,9 @@
       <rect x="8" y="8" width="13" height="13" rx="3"/>
       <path d="M4 15a3 3 0 0 1-1-2V6a3 3 0 0 1 3-3h7q1.5 0 2.3 1"/>
     </symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14A8.8 8.8 0 1 1 10 3.5 7 7 0 0 0 20.5 14Z"/></symbol>
+    <symbol id="github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="phone" viewBox="0 0 24 24">
       <path fill="currentColor" stroke="none" d="M5.3 2h2.3a1.7 1.7 0 0 1 1.6 1.3l.9 3.9a1.9 1.9 0 0 1-.6 1.9l-2 1.4a15 15 0 0 0 6 6l1.5-2a1.9 1.9 0 0 1 1.9-.6l3.8.9a1.7 1.7 0 0 1 1.3 1.6v2.3a3.4 3.4 0 0 1-3.8 3.3A18.5 18.5 0 0 1 2 5.8 3.4 3.4 0 0 1 5.3 2Z"/>
@@ -63,15 +72,16 @@
   <div class="opening">
     <header class="container">
       <a class="brand" href="/" aria-label="pi-telnyx home">
-        <img alt="" src="/assets/mark.svg" width="35" height="35">pi-telnyx
+        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>pi-telnyx
       </a>
       <nav aria-label="Main" id="links">
         <a href="#how-it-works">How it works</a>
         <a href="#quick-start">Quick start</a>
         <a href="#faq">FAQ</a>
       </nav>
+      <button class="theme" type="button" hidden><svg aria-hidden="true"><use href="#moon"/></svg></button>
       <a class="source" href="https://github.com/yannelli/pi-telnyx">
-        <img alt="" src="/assets/github.svg" width="19" height="19">GitHub
+        <svg class="octocat" aria-hidden="true"><use href="#github"/></svg><span>GitHub</span>
         <svg aria-hidden="true"><use href="#arrow"/></svg>
       </a>
       <button class="menu" type="button" aria-expanded="false" aria-controls="links" aria-label="Menu" hidden>
@@ -79,7 +89,7 @@
       </button>
     </header>
     <main id="main">
-      <section class="hero navy" aria-labelledby="headline">
+      <section class="hero stage" aria-labelledby="headline">
         <div class="pitch">
           <h1 id="headline">Your coding<br> agent can<br> <span>call you.</span></h1>
           <p>An open-source extension for <a href="https://github.com/earendil-works/pi">pi</a> and <a href="https://github.com/yannelli/pi-rust">pi-rust</a>. Approve a deploy or answer a question without going back to your desk.</p>
@@ -154,7 +164,7 @@
           </section>
         </section>
       </div>
-      <div class="navy">
+      <div class="stage">
         <img class="tail" alt="" src="/assets/receiver-end.webp" loading="lazy" width="1600" height="880">
         <section class="chapter container" id="quick-start" aria-labelledby="start-heading">
           <div class="requirements">
@@ -217,7 +227,7 @@
   </div>
   <footer>
     <div class="container">
-      <a class="brand" href="#top"><img alt="" src="/assets/mark.svg" width="30" height="30">pi-telnyx</a>
+      <a class="brand" href="#top"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>pi-telnyx</a>
       <p>An independent extension by Ryan Yannelli. Not made by Telnyx.</p>
       <a href="https://github.com/yannelli/pi-telnyx/blob/main/LICENSE">MIT license</a>
       <a href="https://github.com/yannelli/pi-telnyx">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
