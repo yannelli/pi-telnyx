@@ -1,4 +1,4 @@
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, RegisteredCommand } from "@earendil-works/pi-coding-agent";
 import type { CallBrief } from "./brief.ts";
 import { loadApiKey, loadConfig, saveConfig } from "./config.ts";
 import { describeTarget, resolveTarget } from "./phone.ts";
@@ -24,10 +24,11 @@ const SUBCOMMANDS = [
   { value: "status", label: "status", description: "Check the setup" },
 ];
 
-export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void {
+export function telnyxCommand(pi: Pick<ExtensionAPI, "exec">, runtime: Runtime): Omit<RegisteredCommand, "sourceInfo"> {
   const paths = runtime.paths;
 
-  pi.registerCommand("telnyx", {
+  return {
+    name: "telnyx",
     description: "Phone calls: manage, set up, test, or hang up",
     getArgumentCompletions: (prefix: string) => {
       const items = SUBCOMMANDS.filter((item) => item.value.startsWith(prefix.trim().toLowerCase()));
@@ -42,7 +43,7 @@ export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void 
         ctx.ui.notify((error as Error).message, "error");
       }
     },
-  });
+  };
 
   async function route(subcommand: string, ctx: ExtensionCommandContext): Promise<void> {
     if (subcommand === "test") return testCall(ctx);

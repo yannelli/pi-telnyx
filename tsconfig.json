@@ -15,5 +15,5 @@
     "isolatedModules": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "native", "scripts", "test"]
 }

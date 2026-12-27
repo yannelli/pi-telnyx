@@ -1,4 +1,4 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import type { CallBrief } from "./brief.ts";
@@ -49,8 +49,10 @@ const parameters = Type.Object({
   ),
 });
 
-export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void {
-  pi.registerTool<typeof parameters, PhoneCallDetails>({
+type Messenger = Pick<ExtensionAPI, "sendMessage">;
+
+export function phoneCallTool(pi: Messenger, runtime: Runtime) {
+  return {
     name: "phone_call",
     label: "Phone call",
     description:
@@ -169,11 +171,11 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
       }
       return text;
     },
-  });
+  } satisfies ToolDefinition<typeof parameters, PhoneCallDetails>;
 }
 
 /** Sends a background call's result to the agent, which starts a turn when pi is idle. */
-function deliver(pi: ExtensionAPI, text: string, info: PhoneCallDetails): void {
+function deliver(pi: Messenger, text: string, info: PhoneCallDetails): void {
   pi.sendMessage({ customType: MESSAGE_TYPE, content: text, display: true, details: info }, { deliverAs: "followUp", triggerTurn: true });
 }
 
