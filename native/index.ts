@@ -1,7 +1,7 @@
 import type { ExecResult, ExtensionCommandContext, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { Check } from "typebox/value";
 import { configPaths } from "../src/config.ts";
-import { createTelnyx } from "../src/index.ts";
+import { createTelnyx } from "../src/extension.ts";
 import { MESSAGE_TYPE } from "../src/tool.ts";
 import { notify, request, RpcError, serve, type Params } from "./rpc.ts";
 import { configureUI, handleUI, theme, ui } from "./ui.ts";

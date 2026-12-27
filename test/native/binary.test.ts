@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionToolContext, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
+import { startClient } from "../../src/native/client.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { configPaths, defaultConfig, saveApiKey, saveConfig } from "../../src/config.ts";
 import { mockTelnyx, type MockHandler } from "../mock-telnyx.ts";
@@ -133,4 +135,30 @@ test("pi-rust release archive", { timeout: 30_000 }, async (t) => {
   send({ method: "exit" });
   assert.equal((await closed)[0], 0, stderr);
   assert.equal(stderr, "");
+
+  await t.test("the source loader forwards commands, progress and results to pi", async () => {
+    const notices: string[] = [];
+    const ui: Pick<ExtensionUIContext, "setStatus" | "notify"> = {
+      setStatus() {},
+      notify(message) { notices.push(message); },
+    };
+    const context = { mode: "rpc", hasUI: true, cwd: dir, ui: ui as ExtensionUIContext } as ExtensionCommandContext & ExtensionToolContext;
+    const savedKey = process.env.TELNYX_API_KEY;
+    delete process.env.TELNYX_API_KEY;
+    t.after(() => { if (savedKey !== undefined) process.env.TELNYX_API_KEY = savedKey; });
+    const client = await startClient(join(dir, bin), agentDir, {} as ExtensionAPI, context, t.signal);
+    try {
+      await client.command("hangup", context);
+      assert.deepEqual(notices, ["No calls in progress."]);
+      const updates: string[] = [];
+      const result = await client.execute("t1", { ...params, to: "me" }, undefined, (partial) => {
+        updates.push(JSON.stringify(partial.content));
+      }, context);
+      assert.ok(updates.length > 0);
+      assert.match(JSON.stringify(result.content), /Ship Friday/);
+    } finally {
+      await client.stop();
+    }
+    assert.ok(client.closed);
+  });
 });

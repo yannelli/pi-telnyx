@@ -1,61 +1,72 @@
-import type { ExtensionAPI, ExtensionContext, MessageRenderer } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
-import { telnyxCommand } from "./command.ts";
-import { configPaths, type ConfigPaths } from "./config.ts";
-import { loadReady } from "./ready.ts";
-import { Runtime } from "./runtime.ts";
-import { loadStore, markWelcomed } from "./store.ts";
-import { MESSAGE_TYPE, phoneCallTool } from "./tool.ts";
-import { resultText, type PhoneCallDetails } from "./ui/render.ts";
+import * as host from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { agentDir, configPaths } from "./config.ts";
+import { createTelnyx } from "./extension.ts";
+import type { Client } from "./native/client.ts";
+import { MESSAGE_TYPE } from "./tool.ts";
 
-export default function telnyx(pi: ExtensionAPI): void {
-  const extension = createTelnyx(pi, configPaths());
-  const { name, ...command } = extension.command;
-  pi.registerTool(extension.tool);
-  pi.registerCommand(name, command);
-  pi.registerMessageRenderer(MESSAGE_TYPE, extension.renderMessage);
-  pi.on("session_start", (_event, ctx) => extension.start(ctx));
-  pi.on("session_shutdown", (_event, ctx) => extension.shutdown(ctx));
+interface Host {
+  PI_RUST_VERSION?: string;
+  getAgentDir(): string;
 }
 
-export function createTelnyx(pi: Pick<ExtensionAPI, "exec" | "sendMessage">, paths: ConfigPaths) {
-  const runtime = new Runtime(paths);
+export default function telnyx(pi: ExtensionAPI, runtime: Host = host): void {
+  const rust = runtime.PI_RUST_VERSION;
+  const dir = rust ? runtime.getAgentDir() : agentDir();
+  const local = createTelnyx(pi, configPaths(dir));
+  const { name, ...command } = local.command;
+  const session = new AbortController();
+  let client: Client | undefined;
+  let preparing: Promise<void> | undefined;
+  let usingSource = false;
 
-  // Background calls report back as a custom message; this draws it like the tool's own result.
-  const renderMessage: MessageRenderer = (message, options, theme) => {
-    const info = message.details as PhoneCallDetails | undefined;
-    const header = `${theme.fg("toolTitle", theme.bold("phone_call"))} ${theme.fg("dim", "· background call")}`;
-    const hint = options.expanded || typeof options.keyHint !== "function" ? "" : options.keyHint("app.tools.expand", "for the full transcript");
-    const body = info?.record ? resultText(theme, info, options.expanded, hint) : typeof message.content === "string" ? message.content : "";
-    return new Text(`${header}\n${body}`, options.outputPad ?? 1, 0);
-  };
-
-  async function start(ctx: ExtensionContext): Promise<void> {
-    runtime.attach(ctx);
-    await welcome(runtime, ctx);
+  // Never move a live call between runtimes or replay a request if its child exits.
+  function select(): Client | undefined {
+    if (client && !client.closed) return client;
+    usingSource = true;
+    return undefined;
   }
 
-  function shutdown(ctx: ExtensionContext): void {
-    // Calls keep running on Telnyx with their own time limit. Only the watching stops.
-    const left = runtime.stopWatching();
-    if (left.length > 0 && ctx.hasUI) {
-      ctx.ui.notify(`Stopped following the call with ${left.join(", ")}. Its transcript is in the Telnyx portal.`, "warning");
+  pi.registerTool({
+    ...local.tool,
+    execute: (...args) => (select()?.execute ?? local.tool.execute)(...args),
+  });
+  pi.registerCommand(name, {
+    ...command,
+    handler: (args, ctx) => (select()?.command ?? command.handler)(args, ctx),
+  });
+  pi.registerMessageRenderer(MESSAGE_TYPE, local.renderMessage);
+  pi.on("session_start", async (_event, ctx) => {
+    await local.start(ctx);
+    if (rust && process.env.PI_TELNYX_RUNTIME !== "ts" && !preparing) {
+      preparing = prepare(ctx).catch(reportFallback);
     }
-    runtime.detach();
-  }
+  });
+  pi.on("session_shutdown", async (_event, ctx) => {
+    session.abort();
+    await preparing;
+    await client?.stop().catch(reportFallback);
+    local.shutdown(ctx);
+  });
 
-  return { tool: phoneCallTool(pi, runtime), command: telnyxCommand(pi, runtime), renderMessage, start, shutdown };
+  async function prepare(ctx: ExtensionContext): Promise<void> {
+    const { cachedBinary, installedVersion, supportsBinary, markFailed } = await import("./native/install.ts");
+    if (!supportsBinary(rust)) return;
+    const binary = await cachedBinary(pi.exec.bind(pi), dir, await installedVersion(), session.signal);
+    if (!binary || usingSource || session.signal.aborted) return;
+    const { startClient } = await import("./native/client.ts");
+    let ready: Client;
+    try {
+      ready = await startClient(binary, dir, pi, ctx, session.signal);
+    } catch (error) {
+      if (!session.signal.aborted) await markFailed(binary, error);
+      throw error;
+    }
+    if (usingSource || session.signal.aborted) await ready.stop();
+    else client = ready;
+  }
 }
 
-/** One notice on the first interactive start before setup, pointing at /telnyx. */
-async function welcome(runtime: Runtime, ctx: ExtensionContext): Promise<void> {
-  if (ctx.mode !== "tui") return;
-  try {
-    const [ready, store] = await Promise.all([loadReady(runtime.paths), loadStore(runtime.paths)]);
-    if (!("error" in ready) || store.welcomed) return;
-    ctx.ui.notify("pi-telnyx is installed. pi can now call you with a TLDR and its questions. Run /telnyx to set it up in about two minutes.", "info");
-    await markWelcomed(runtime.paths);
-  } catch (error) {
-    ctx.ui.notify(`pi-telnyx: ${(error as Error).message}`, "warning");
-  }
+function reportFallback(error: unknown): void {
+  if (process.env.PI_TELNYX_DEBUG === "1") console.error("pi-telnyx: using TypeScript", error);
 }
