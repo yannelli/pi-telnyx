@@ -1,177 +1,234 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" id="top">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>pi-telnyx: let your coding agent call you</title>
-<meta name="description" content="A pi extension that lets your coding agent phone you through Telnyx, give you a short update, ask its questions, and get back to work with your answers.">
-<link rel="canonical" href="https://pi-telnyx.ryanyannelli.com/">
-<meta name="theme-color" content="#ece6d8">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="pi-telnyx">
-<meta property="og:title" content="Let your agent call you">
-<meta property="og:description" content="A pi extension that lets your coding agent phone you through Telnyx, give you a short update, ask its questions, and get back to work with your answers.">
-<meta property="og:url" content="https://pi-telnyx.ryanyannelli.com/">
-<meta property="og:image" content="https://pi-telnyx.ryanyannelli.com/assets/social.jpg">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="pi-telnyx: a black telephone receiver cut into thin plates, with a green ripple passing through its handle.">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
-<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/receiver.webp" as="image">
-<link rel="stylesheet" href="/styles.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://pi-telnyx.ryanyannelli.com/#app", "name": "pi-telnyx", "url": "https://pi-telnyx.ryanyannelli.com/", "description": "A pi extension that lets your coding agent phone you through Telnyx, give you a short update, ask its questions, and get back to work with your answers.", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Linux, Windows", "image": "https://pi-telnyx.ryanyannelli.com/assets/social.jpg", "license": "https://opensource.org/license/mit", "sameAs": ["https://github.com/yannelli/pi-telnyx"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Ryan Yannelli", "url": "https://ryanyannelli.com/"}}, {"@type": "FAQPage", "@id": "https://pi-telnyx.ryanyannelli.com/#questions", "mainEntity": [{"@type": "Question", "name": "What do I need?", "acceptedAnswer": {"@type": "Answer", "text": "pi or pi-rust, a Telnyx API key, and a Telnyx phone number. Setup walks you through all three and ends with a test call."}}, {"@type": "Question", "name": "What does a call cost?", "acceptedAnswer": {"@type": "Answer", "text": "pi-telnyx is free and MIT licensed. Telnyx bills you for voice minutes and AI Assistant use, and the rate depends on the country you call."}}, {"@type": "Question", "name": "What happens if I don’t pick up?", "acceptedAnswer": {"@type": "Answer", "text": "pi is told that nobody answered. If the call reaches voicemail, the voice agent leaves a short message and skips the questions."}}, {"@type": "Question", "name": "Can pi keep working during the call?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A background call returns right after it dials, and the transcript arrives as a message when the call ends."}}, {"@type": "Question", "name": "Can it call other people?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, by contact name or phone number. Get their consent first. In the US, the FCC treats AI voices as artificial voices under the TCPA."}}, {"@type": "Question", "name": "Can I change the voice?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Run /telnyx voice to search the voices Telnyx offers, hear one, and pick it. Speed, noise cancelling, language, and turn taking are on the same screen."}}, {"@type": "Question", "name": "Is this made by Telnyx?", "acceptedAnswer": {"@type": "Answer", "text": "No. It’s an open source extension by Ryan Yannelli that uses the public Telnyx API."}}]}]}</script>
-<script src="/app.js" type="module"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>pi-telnyx — Phone calls for the pi coding agent</title>
+  <meta name="description" content="Let pi or pi-rust call you with a question, read back your answer, and keep working. An open-source extension powered by the Telnyx API.">
+  <link rel="canonical" href="https://pi-telnyx.ryanyannelli.com/">
+  <meta name="theme-color" content="#f5f6fa">
+  <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+  <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/site.js" defer></script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="pi-telnyx">
+  <meta property="og:url" content="https://pi-telnyx.ryanyannelli.com/">
+  <meta property="og:title" content="pi-telnyx — Your coding agent can call you">
+  <meta property="og:description" content="Answer a question or approve a deploy by phone. An open-source extension for pi and pi-rust.">
+  <meta property="og:image" content="https://pi-telnyx.ryanyannelli.com/assets/social.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A blue handset beside the words “Your coding agent can call you.”">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="pi-telnyx — Your coding agent can call you">
+  <meta name="twitter:description" content="Answer a question or approve a deploy by phone. An open-source extension for pi and pi-rust.">
+  <meta name="twitter:image" content="https://pi-telnyx.ryanyannelli.com/assets/social.jpg">
+  <meta name="twitter:image:alt" content="A blue handset beside the words “Your coding agent can call you.”">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": "https://pi-telnyx.ryanyannelli.com/#app",
+    "name": "pi-telnyx",
+    "url": "https://pi-telnyx.ryanyannelli.com/",
+    "image": "https://pi-telnyx.ryanyannelli.com/assets/social.jpg",
+    "description": "An independent open-source extension that lets the pi and pi-rust coding agents call you through Telnyx and get the transcript back.",
+    "applicationCategory": "DeveloperApplication",
+    "applicationSubCategory": "Coding agent extension",
+    "author": { "@type": "Person", "name": "Ryan Yannelli" },
+    "softwareRequirements": "pi or pi-rust, a Telnyx account, API key and Telnyx phone number",
+    "license": "https://github.com/yannelli/pi-telnyx/blob/main/LICENSE",
+    "installUrl": "https://pi-telnyx.ryanyannelli.com/#quick-start",
+    "sameAs": "https://github.com/yannelli/pi-telnyx",
+    "featureList": ["Phone calls with questions and a recap", "Call transcripts in pi", "Background calls", "No public URL or webhook required"]
+  }
+  </script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="bar wrap">
-  <a class="bar-home" href="#top"><svg class="mark" aria-hidden="true" viewBox="-25.71 -25.71 104.90 104.90" fill="currentColor"><g transform="rotate(-45)"><path d="M-58 54V34C-58 27.99 -57.19 25.71 -55.64 22.13C-54.09 18.54 -51.79 15.32 -48.92 12.57C-46.05 9.83 -42.61 7.57 -38.86 5.82C-35.11 4.07 -31.06 2.82 -27 1.97V23C-26.6 32 -24 40 -24 54ZM58 54V34C58 27.99 57.19 25.71 55.64 22.13C54.09 18.54 51.79 15.32 48.92 12.57C46.05 9.83 42.61 7.57 38.86 5.82C35.11 4.07 31.06 2.82 27 1.97V23C26.6 32 24 40 24 54ZM-22 23V1.09C-18.22 0.56 -14.44 0.28 -10.67 0.14V23ZM-5.67 23V0.02C-1.89 -0.02 1.89 -0.02 5.67 0.02V23ZM10.67 23V0.14C14.44 0.28 18.22 0.56 22 1.09V23Z"/></g></svg>pi-telnyx</a>
-  <nav aria-label="Page">
-    <a href="#call">A call</a>
-    <a href="#terminal">In the terminal</a>
-    <a href="#questions">Questions</a>
-    <a href="https://github.com/yannelli/pi-telnyx">GitHub</a>
-  </nav>
-</header>
-
-<main id="main">
-  <section class="hero wrap" id="top">
-    <h1>Let your agent <br>call&nbsp;you.</h1>
-    <div class="hero-copy">
-      <p class="lede">pi-telnyx gives <a href="https://github.com/earendil-works/pi">pi</a>, the coding agent in your terminal, a phone. It gives you the short version, asks its questions, and gets back to work with your answers.</p>
-      <div class="install">
-        <code>pi install git:github.com/yannelli/pi-telnyx</code>
-        <button type="button" data-copy="pi install git:github.com/yannelli/pi-telnyx">Copy</button>
-      </div>
-      <p class="fine">Works in pi and <a href="https://github.com/yannelli/pi-rust">pi-rust</a> with your own Telnyx account.</p>
-    </div>
-    <div class="receiver hero-receiver" data-receiver="loop">
-      <img src="/assets/receiver.webp" width="1200" height="1200" alt="" fetchpriority="high">
-      <canvas width="1200" height="1200" aria-hidden="true"></canvas>
-      <button class="receiver-toggle" type="button" hidden>Pause</button>
-    </div>
-  </section>
-
-  <section class="call" id="call" aria-labelledby="call-title">
-    <div class="wrap call-grid">
-      <div class="call-stage">
-        <h2 id="call-title">Two decisions in 46&nbsp;seconds.</h2>
-        <div class="receiver" data-receiver="call">
-          <img src="/assets/receiver.webp" width="1200" height="1200" alt="" loading="lazy">
-          <canvas width="1200" height="1200" aria-hidden="true"></canvas>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M5 19 19 5M5.5 5H19v13.5"/>
+    </symbol>
+    <symbol id="copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="13" height="13" rx="3"/>
+      <path d="M4 15a3 3 0 0 1-1-2V6a3 3 0 0 1 3-3h7q1.5 0 2.3 1"/>
+    </symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M5.3 2h2.3a1.7 1.7 0 0 1 1.6 1.3l.9 3.9a1.9 1.9 0 0 1-.6 1.9l-2 1.4a15 15 0 0 0 6 6l1.5-2a1.9 1.9 0 0 1 1.9-.6l3.8.9a1.7 1.7 0 0 1 1.3 1.6v2.3a3.4 3.4 0 0 1-3.8 3.3A18.5 18.5 0 0 1 2 5.8 3.4 3.4 0 0 1 5.3 2Z"/>
+    </symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="opening">
+    <header class="container">
+      <a class="brand" href="/" aria-label="pi-telnyx home">
+        <img alt="" src="/assets/mark.svg" width="35" height="35">pi-telnyx
+      </a>
+      <nav aria-label="Main" id="links">
+        <a href="#how-it-works">How it works</a>
+        <a href="#quick-start">Quick start</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="source" href="https://github.com/yannelli/pi-telnyx">
+        <img alt="" src="/assets/github.svg" width="19" height="19">GitHub
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </a>
+      <button class="menu" type="button" aria-expanded="false" aria-controls="links" aria-label="Menu" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+      </button>
+    </header>
+    <main id="main">
+      <section class="hero container" aria-labelledby="headline">
+        <div class="pitch">
+          <h1 id="headline">Your coding<br> agent can<br> <span>call you.</span></h1>
+          <p>An open-source extension for <a href="https://github.com/earendil-works/pi">pi</a> and <a href="https://github.com/yannelli/pi-rust">pi-rust</a>. Approve a deploy or answer a question without going back to your desk.</p>
+          <div class="command" data-copy="install command"><code>pi install git:github.com/yannelli/pi-telnyx</code></div>
         </div>
-      </div>
-      <ol class="lines" role="list" aria-label="A sample call">
-<li class="line line-pi" data-who="pi"><p class="line-meta"><b>Pi</b><span>Greeting</span><time>0:00</time></p><p class="line-words">Hi Ada, it’s Pi with a quick update on the Friday release. Got a minute?</p><span class="line-wave" aria-hidden="true"><i style="--h:36"></i><i style="--h:26"></i><i style="--h:42"></i><i style="--h:59"></i><i style="--h:73"></i><i style="--h:83"></i><i style="--h:88"></i><i style="--h:85"></i><i style="--h:76"></i><i style="--h:61"></i><i style="--h:42"></i><i style="--h:54"></i><i style="--h:73"></i><i style="--h:88"></i><i style="--h:97"></i><i style="--h:98"></i><i style="--h:92"></i><i style="--h:79"></i><i style="--h:62"></i><i style="--h:42"></i><i style="--h:41"></i><i style="--h:55"></i><i style="--h:65"></i><i style="--h:68"></i><i style="--h:67"></i></span></li>
-<li class="line line-you" data-who="you"><p class="line-meta"><b>You</b><time>0:06</time></p><p class="line-words">Sure, go ahead.</p><span class="line-wave" aria-hidden="true"><i style="--h:33"></i><i style="--h:58"></i><i style="--h:83"></i><i style="--h:97"></i><i style="--h:95"></i><i style="--h:78"></i></span></li>
-<li class="line line-pi" data-who="pi"><p class="line-meta"><b>Pi</b><span>TLDR</span><time>0:08</time></p><p class="line-words">Tests pass and the branch is ready to merge. The migration locks the orders table for about four minutes.</p><span class="line-wave" aria-hidden="true"><i style="--h:39"></i><i style="--h:28"></i><i style="--h:37"></i><i style="--h:52"></i><i style="--h:65"></i><i style="--h:75"></i><i style="--h:80"></i><i style="--h:79"></i><i style="--h:72"></i><i style="--h:60"></i><i style="--h:43"></i><i style="--h:45"></i><i style="--h:64"></i><i style="--h:81"></i><i style="--h:93"></i><i style="--h:98"></i><i style="--h:96"></i><i style="--h:87"></i><i style="--h:72"></i><i style="--h:53"></i><i style="--h:44"></i><i style="--h:64"></i><i style="--h:80"></i><i style="--h:92"></i><i style="--h:96"></i><i style="--h:94"></i><i style="--h:85"></i><i style="--h:70"></i><i style="--h:52"></i><i style="--h:34"></i><i style="--h:50"></i><i style="--h:64"></i><i style="--h:73"></i><i style="--h:76"></i><i style="--h:74"></i><i style="--h:66"></i><i style="--h:55"></i><i style="--h:41"></i></span></li>
-<li class="line line-you" data-who="you"><p class="line-meta"><b>You</b><time>0:16</time></p><p class="line-words">Okay.</p><span class="line-wave" aria-hidden="true"><i style="--h:59"></i><i style="--h:95"></i><i style="--h:93"></i></span></li>
-<li class="line line-pi" data-who="pi"><p class="line-meta"><b>Pi</b><span>Question 1</span><time>0:18</time></p><p class="line-words">Should it run tonight, or Saturday morning?</p><span class="line-wave" aria-hidden="true"><i style="--h:46"></i><i style="--h:38"></i><i style="--h:32"></i><i style="--h:53"></i><i style="--h:72"></i><i style="--h:88"></i><i style="--h:97"></i><i style="--h:99"></i><i style="--h:91"></i><i style="--h:77"></i><i style="--h:57"></i><i style="--h:35"></i><i style="--h:48"></i><i style="--h:59"></i><i style="--h:63"></i></span></li>
-<li class="line line-you" data-who="you"><p class="line-meta"><b>You</b><time>0:22</time></p><p class="line-words">Saturday. Nine is fine.</p><span class="line-wave" aria-hidden="true"><i style="--h:59"></i><i style="--h:75"></i><i style="--h:84"></i><i style="--h:83"></i><i style="--h:72"></i><i style="--h:53"></i><i style="--h:41"></i><i style="--h:55"></i><i style="--h:61"></i></span></li>
-<li class="line line-pi" data-who="pi"><p class="line-meta"><b>Pi</b><span>Question 2</span><time>0:25</time></p><p class="line-words">Who signs off on QA?</p><span class="line-wave" aria-hidden="true"><i style="--h:31"></i><i style="--h:53"></i><i style="--h:76"></i><i style="--h:93"></i><i style="--h:100"></i><i style="--h:94"></i><i style="--h:77"></i><i style="--h:55"></i></span></li>
-<li class="line line-you" data-who="you"><p class="line-meta"><b>You</b><time>0:27</time></p><p class="line-words">Grace. She’s back Thursday.</p><span class="line-wave" aria-hidden="true"><i style="--h:59"></i><i style="--h:74"></i><i style="--h:82"></i><i style="--h:81"></i><i style="--h:70"></i><i style="--h:53"></i><i style="--h:44"></i><i style="--h:60"></i><i style="--h:69"></i><i style="--h:69"></i></span></li>
-<li class="line line-pi" data-who="pi"><p class="line-meta"><b>Pi</b><span>Recap</span><time>0:31</time></p><p class="line-words">So the migration runs Saturday at nine, and Grace signs off on QA. Did I get that right?</p><span class="line-wave" aria-hidden="true"><i style="--h:61"></i><i style="--h:66"></i><i style="--h:66"></i><i style="--h:61"></i><i style="--h:51"></i><i style="--h:37"></i><i style="--h:44"></i><i style="--h:63"></i><i style="--h:80"></i><i style="--h:91"></i><i style="--h:96"></i><i style="--h:94"></i><i style="--h:85"></i><i style="--h:70"></i><i style="--h:50"></i><i style="--h:47"></i><i style="--h:66"></i><i style="--h:82"></i><i style="--h:91"></i><i style="--h:94"></i><i style="--h:90"></i><i style="--h:79"></i><i style="--h:63"></i><i style="--h:45"></i><i style="--h:33"></i><i style="--h:46"></i><i style="--h:56"></i><i style="--h:61"></i></span></li>
-<li class="line line-you" data-who="you"><p class="line-meta"><b>You</b><time>0:37</time></p><p class="line-words">Yep.</p><span class="line-wave" aria-hidden="true"><i style="--h:40"></i><i style="--h:78"></i><i style="--h:89"></i></span></li>
-<li class="line line-pi" data-who="pi"><p class="line-meta"><b>Pi</b><span>Goodbye</span><time>0:39</time></p><p class="line-words">Anything else to pass on?</p><span class="line-wave" aria-hidden="true"><i style="--h:51"></i><i style="--h:48"></i><i style="--h:38"></i><i style="--h:50"></i><i style="--h:72"></i><i style="--h:87"></i><i style="--h:92"></i><i style="--h:86"></i><i style="--h:72"></i></span></li>
-<li class="line line-you" data-who="you"><p class="line-meta"><b>You</b><time>0:42</time></p><p class="line-words">No, that’s it.</p><span class="line-wave" aria-hidden="true"><i style="--h:33"></i><i style="--h:58"></i><i style="--h:83"></i><i style="--h:97"></i><i style="--h:95"></i><i style="--h:78"></i></span></li>
-<li class="line line-pi" data-who="pi"><p class="line-meta"><b>Pi</b><time>0:44</time></p><p class="line-words">Thanks, Ada. Bye.</p><span class="line-wave" aria-hidden="true"><i style="--h:48"></i><i style="--h:70"></i><i style="--h:88"></i><i style="--h:96"></i><i style="--h:93"></i><i style="--h:78"></i><i style="--h:56"></i><i style="--h:32"></i></span></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="terminal" id="terminal" aria-labelledby="terminal-title">
-    <div class="wrap">
-      <h2 id="terminal-title">You never leave the terminal.</h2>
-      <div class="screens" data-screens>
-<article class="screen" id="screen-live"><h3 class="screen-tab">During a call</h3><p class="screen-text">The clock, the last thing said, and how to hang up sit above the editor.</p><div class="screen-art" aria-hidden="true"><div class="term" style="--cols:51"><div class="said">Call me before you merge.</div>
-<div class="tool"><b>phone_call</b><span class="g"> → me</span><span class="d"> · </span><span class="m">the Friday release</span><span class="d"> · 2 questions</span>
-<span class="g">● Live</span><span class="d"> 0:24 </span><b>Ada</b></div>
-<div class="row"><span><b><span class="g">● LIVE</span></b><span class="d"> 0:24</span>  <b>Ada</b><span class="m"> · the Friday release</span></span><span class="wave"><i style="--h:45;--i:0"></i><i style="--h:70;--i:1"></i><i style="--h:100;--i:2"></i><i style="--h:55;--i:3"></i><i style="--h:80;--i:4"></i><i style="--h:95;--i:5"></i><i style="--h:60;--i:6"></i><i style="--h:35;--i:7"></i><i style="--h:75;--i:8"></i><i style="--h:50;--i:9"></i></span></div><div class="row"><span><span class="m">they said </span><i>“Saturday. Nine is fine.”</i></span><span class="d">esc hangs up</span></div><div class="edit"></div></div></div></article>
-<article class="screen" id="screen-confirm"><h3 class="screen-tab">Before a new number</h3><p class="screen-text">pi shows who it’s calling, why, and every question. Press s to call and save the contact.</p><div class="screen-art" aria-hidden="true"><div class="term" style="--cols:51"><div class="card"><span class="card-title">Call Grace?</span><span class="card-right"><span class="w">not in contacts</span></span><span class="m">About   </span>the staging database
-<span class="m">TLDR    </span>We need to reset staging tonight to test
-        the migration.
-<span class="m">Ask     </span><span class="g">1.</span> Can staging be reset tonight?
-        <span class="g">2.</span> Who should be told?<span class="card-keys"><b>enter</b> call · <b>s</b> call and save · <b>esc</b> don’t call</span></div></div></div></article>
-<article class="screen" id="screen-voice"><h3 class="screen-tab">Voice and sound</h3><p class="screen-text">Pick a voice and hear it first. Cancel noise, record or don’t, and set how long it waits for an answer.</p><div class="screen-art" aria-hidden="true"><div class="term" style="--cols:51"><div class="card"><span class="card-title">Voice and sound</span><span class="card-right"><span class="w">● 1 unsaved</span></span><span class="g">Voice</span>
-<span class="g">▸</span> <b>Voice</b>                 <span class="m">Callie · Telnyx Ultra</span>  <span class="w">●</span>
-  Speed                 <span class="m">normal</span>
-
-<span class="g">Sound</span>
-  Noise cancelling      <span class="m">ai-coustics</span>
-  Background sound      <span class="m">none</span>
-
-<span class="g">Recording</span>
-  Record calls          <span class="m">off</span><span class="card-keys"><b>↑↓</b> move · <b>enter</b> edit · <b>s</b> save · <b>esc</b> back</span></div></div></div></article>
-<article class="screen" id="screen-setup"><h3 class="screen-tab">Setup</h3><p class="screen-text">Paste a key, pick a number, and check the list. Nothing in your Telnyx account changes until you press Enter.</p><div class="screen-art" aria-hidden="true"><div class="term" style="--cols:46"><div class="card"><span class="card-title">Review</span><span class="card-right"><span class="g">●●●●●</span><span class="d"> 5/5</span></span><span class="m">You          </span>Ada · +1 555-123-0000
-<span class="m">Calls from   </span>+1 312-555-0101
-
-<span class="m">When you press enter, pi will:</span>
-<span class="g">1.</span> Create the voice agent
-<span class="g">2.</span> Route +1 312-555-0101 to it
-<span class="g">3.</span> Save settings and the key<span class="card-keys"><b>enter</b> set up · <b>esc</b> back</span></div></div></div></article>
-<article class="screen" id="screen-result"><h3 class="screen-tab">After a call</h3><p class="screen-text">pi reads your answers and keeps going. Expand the row for the whole call.</p><div class="screen-art" aria-hidden="true"><div class="term" style="--cols:50"><div class="tool"><b>phone_call</b><span class="g"> → me</span><span class="d"> · </span><span class="m">the Friday release</span>
-<span class="g">✓ Call completed</span><span class="d"> · 0:46 · the voice agent hung up</span>
-<span class="g">Pi:</span> So the migration runs Saturday at nine,
-    and Grace signs off on QA.
-<span class="g">Ada:</span> Yep.</div>
-Migration set for Saturday at 9:00. I’ll merge
-once Grace signs off.</div></div></article>
-      </div>
-    </div>
-  </section>
-
-  <section class="rules wrap" aria-labelledby="rules-title">
-    <h2 id="rules-title">You decide who it calls.</h2>
-    <ul role="list">
-<li><h3>It says it’s an AI</h3><p>Anyone but you hears that in the first sentence, along with who it’s calling for.</p></li>
-<li><h3>New numbers need your OK</h3><p>If pi is running with nobody there to ask, it refuses the call.</p></li>
-<li><h3>Recording starts off</h3><p>Turn it on and everyone but you is told at the start of the call. You can play or delete a recording from the terminal.</p></li>
-<li><h3>Calls have a limit</h3><p>Telnyx ends a call after 10 minutes unless you change it. Press Esc to hang up sooner.</p></li>
-<li><h3>Your key stays put</h3><p>It sits in a file only you can read. pi never prints it.</p></li>
-<li><h3>Nothing to host</h3><p>pi-telnyx asks Telnyx how the call is going, so it needs no server, webhook, or open port.</p></li>
-    </ul>
-  </section>
-
-  <section class="questions wrap" id="questions" aria-labelledby="questions-title">
-    <h2 id="questions-title">Questions</h2>
-    <div class="faq">
-<details name="faq"><summary>What do I need?</summary><p>pi or pi-rust, a Telnyx API key, and a Telnyx phone number. Setup walks you through all three and ends with a test call.</p></details>
-<details name="faq"><summary>What does a call cost?</summary><p>pi-telnyx is free and MIT licensed. Telnyx bills you for voice minutes and AI Assistant use, and the rate depends on the country you call.</p></details>
-<details name="faq"><summary>What happens if I don’t pick up?</summary><p>pi is told that nobody answered. If the call reaches voicemail, the voice agent leaves a short message and skips the questions.</p></details>
-<details name="faq"><summary>Can pi keep working during the call?</summary><p>Yes. A background call returns right after it dials, and the transcript arrives as a message when the call ends.</p></details>
-<details name="faq"><summary>Can it call other people?</summary><p>Yes, by contact name or phone number. Get their consent first. In the US, the FCC treats AI voices as artificial voices under the TCPA.</p></details>
-<details name="faq"><summary>Can I change the voice?</summary><p>Yes. Run /telnyx voice to search the voices Telnyx offers, hear one, and pick it. Speed, noise cancelling, language, and turn taking are on the same screen.</p></details>
-<details name="faq"><summary>Is this made by Telnyx?</summary><p>No. It’s an open source extension by Ryan Yannelli that uses the public Telnyx API.</p></details>
-    </div>
-  </section>
-
-  <section class="pickup" id="install" aria-labelledby="install-title">
-    <div class="wrap">
-      <h2 id="install-title">Pick&nbsp;up.</h2>
-      <div class="pickup-copy">
-        <div class="install">
-          <code>pi install git:github.com/yannelli/pi-telnyx</code>
-          <button type="button" data-copy="pi install git:github.com/yannelli/pi-telnyx">Copy</button>
+        <div class="art">
+          <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <img class="handset" alt="" width="2880" height="1800" fetchpriority="high" src="/assets/handset.webp"
+               srcset="/assets/handset-small.webp 1440w, /assets/handset.webp 2880w"
+               sizes="(max-width: 650px) 150vw, (max-width: 900px) 86vw, min(84vw, 1420px)">
+          <a class="sample-link" href="#sample">
+            <span class="pickup"><svg aria-hidden="true"><use href="#phone"/></svg></span>
+            <span>Try a sample call</span>
+            <svg class="down" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
         </div>
-        <p>Then type <code>/telnyx</code> in pi. Setup takes five steps and ends with a test call.</p>
+      </section>
+      <div class="paper">
+        <section class="chapter container" id="how-it-works" aria-labelledby="how-heading">
+          <div>
+            <h2 id="how-heading">How it works</h2>
+            <ol class="steps">
+              <li>
+                <h3>Tell pi when to call</h3>
+                <p>Ask for a call when the build is green. The <code>phone_call</code> tool sends a short brief and your agent’s questions to Telnyx.</p>
+              </li>
+              <li>
+                <h3>Pick up the phone</h3>
+                <p>A Telnyx voice agent gives you the update, asks one question at a time, and reads back your answers so you can correct them.</p>
+              </li>
+              <li>
+                <h3>Let pi keep working</h3>
+                <p>Pi gets the outcome and transcript, then reads your answers from the recap. No webhook or public URL needed.</p>
+              </li>
+            </ol>
+          </div>
+          <section class="sample" aria-labelledby="sample-heading" id="sample" tabindex="-1">
+            <h3 id="sample-heading"><svg aria-hidden="true"><use href="#phone"/></svg>Sample call</h3>
+            <div class="wave" aria-hidden="true"></div>
+            <div class="exchange" tabindex="-1" role="group" aria-label="Question">
+              <p class="speaker">Pi</p>
+              <p class="line">“The build is green. All the tests passed. Should I deploy to staging?”</p>
+            </div>
+            <div class="answers" hidden>
+              <button type="button" data-reply="deploy">Deploy to staging</button>
+              <button type="button" data-reply="wait">Hold off</button>
+            </div>
+            <div class="recap" tabindex="-1" role="group" aria-label="Recap" hidden>
+              <p class="speaker">Pi</p>
+              <p class="line" data-answer="deploy">“Deploy to staging and leave production alone. Is that right?”</p>
+              <p class="line" data-answer="wait">“Hold off on deploying. Is that right?”</p>
+            </div>
+            <div class="confirm" hidden>
+              <button type="button" data-reply="yes">Yes, that’s right</button>
+              <button type="button" data-reply="reset">Change answer</button>
+            </div>
+            <noscript>
+              <p><strong>You:</strong> Deploy to staging.</p>
+              <p><strong>Pi:</strong> Deploy to staging and leave production alone. Is that right?</p>
+              <p><strong>You:</strong> Yes, that’s right.</p>
+            </noscript>
+            <div class="result" tabindex="-1" role="group" aria-label="Sample result" hidden>
+              <p class="speaker">Back in pi</p>
+              <samp><b>phone_call</b> → me · the build · 1 question<br>
+                <strong>✓ Call completed</strong><br>
+                … 3 earlier lines<br>
+                <strong>Ada:</strong> <span class="choice"></span><br>
+                <b>Pi:</b> <span class="echo"></span><br>
+                <strong>Ada:</strong> Yes, that’s right.<br>
+                <b>Pi:</b> Thanks, Ada. Goodbye!</samp>
+              <button type="button" data-reply="reset">Replay sample</button>
+            </div>
+          </section>
+        </section>
       </div>
-      <img src="/assets/receiver.webp" width="1200" height="1200" alt="" loading="lazy">
+      <div class="blue">
+        <img class="cord" alt="" src="/assets/coil.webp" loading="lazy" width="1680" height="596">
+        <section class="chapter container" id="quick-start" aria-labelledby="start-heading">
+          <div class="requirements">
+            <h2 id="start-heading">Quick start</h2>
+            <p>You’ll need pi or pi-rust, a <a href="https://telnyx.com/sign-up">Telnyx account</a>, an <a href="https://portal.telnyx.com/#/app/api-keys">API key</a>, and a <a href="https://portal.telnyx.com/#/app/numbers/search-numbers">Telnyx phone number</a> to call from.</p>
+            <a class="docs" href="https://github.com/yannelli/pi-telnyx#readme">Read the docs <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <ol class="steps">
+            <li>
+              <h3>Install the extension</h3>
+              <div class="command" data-copy="install command"><code>pi install git:github.com/yannelli/pi-telnyx</code></div>
+            </li>
+            <li>
+              <h3>Connect Telnyx</h3>
+              <p>In pi, run this command and choose <strong>Set up phone calls</strong>. Review the changes before they’re applied.</p>
+              <div class="command" data-copy="setup command"><code>/telnyx</code></div>
+            </li>
+            <li>
+              <h3>Ask pi to call</h3>
+              <p>Try this prompt:</p>
+              <div class="command prompt" data-copy="example prompt"><span>Run the full test suite. If anything fails, call me and ask whether to fix it now or open an issue.</span></div>
+            </li>
+          </ol>
+        </section>
+      </div>
+      <div class="paper">
+        <section class="chapter container" id="faq" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">FAQ</h2>
+          <div class="questions">
+            <details>
+              <summary>Do I need to run a server?</summary>
+              <p>No. The extension polls the Telnyx API for call status and messages. It works on a laptop behind NAT or over SSH without a public URL.</p>
+            </details>
+            <details>
+              <summary>Can pi call someone else?</summary>
+              <p>Yes. Give pi a saved contact or a phone number with a country code. Only call people who agreed to receive automated calls. The voice agent identifies itself as an AI assistant and says who it’s calling for.</p>
+              <p>By default, pi asks you to confirm numbers outside your contacts before dialing. Change this in <code>/telnyx settings</code>.</p>
+            </details>
+            <details>
+              <summary>Can pi work during a call?</summary>
+              <p>Yes. Ask pi to call in the background. The tool returns after dialing, and the transcript arrives as a message when the call ends.</p>
+            </details>
+            <details>
+              <summary>How do I stop a call?</summary>
+              <p>Press <kbd>Esc</kbd> while pi waits on a call. For a background call, run <code>/telnyx hangup</code>.</p>
+            </details>
+            <details>
+              <summary>Are calls recorded?</summary>
+              <p>Recording is off for a new voice agent created during setup. An existing Telnyx assistant may already record. Check <code>/telnyx voice</code>.</p>
+              <p>Calls are transcribed either way. By default, the last 50 calls and transcripts are saved locally. Turn off history in <code>/telnyx settings</code>. Telnyx has its own retention settings.</p>
+            </details>
+            <details>
+              <summary>Who bills for calls?</summary>
+              <p>Telnyx bills for voice minutes and AI Assistant usage. You can cap the length of each call in <code>/telnyx settings</code>.</p>
+            </details>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <footer>
+    <div class="container">
+      <a class="brand" href="#top"><img alt="" src="/assets/mark.svg" width="30" height="30">pi-telnyx</a>
+      <p>An independent extension by Ryan Yannelli. Not made by Telnyx.</p>
+      <a href="https://github.com/yannelli/pi-telnyx/blob/main/LICENSE">MIT license</a>
+      <a href="https://github.com/yannelli/pi-telnyx">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </div>
-  </section>
-</main>
-
-<footer class="wrap foot">
-  <p>By <a href="https://ryanyannelli.com/">Ryan Yannelli</a>. MIT licensed.</p>
-  <nav aria-label="Project">
-    <a href="https://github.com/yannelli/pi-telnyx#readme">README</a>
-    <a href="https://github.com/yannelli/pi-telnyx/blob/main/SECURITY.md">Security</a>
-    <a href="https://github.com/yannelli/pi-telnyx/blob/main/CHANGELOG.md">Changelog</a>
-    <a href="https://developers.telnyx.com/">Telnyx docs</a>
-  </nav>
-</footer>
-<p class="sr" role="status" data-status></p>
+  </footer>
+  <template id="button">
+    <button type="button" class="copy">
+      <svg aria-hidden="true"><use href="#copy"/></svg>
+    </button>
+    <span class="status" role="status"></span>
+  </template>
 </body>
 </html>

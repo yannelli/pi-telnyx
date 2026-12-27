@@ -15,12 +15,14 @@ npm test
 
 ## Website
 
-The site at [pi-telnyx.ryanyannelli.com](https://pi-telnyx.ryanyannelli.com/) is static and has no dependencies. `site/build.py` holds the copy and writes `site/public/index.html` from `site/index.template.html`. Run it after an edit and commit the result, since CI checks that they match.
+Edit the files in `site/public/` directly. [pi-telnyx.ryanyannelli.com](https://pi-telnyx.ryanyannelli.com/) has no build step. The sample call runs in the browser without contacting Telnyx.
 
 ```bash
-python3 site/build.py
-python3 -m http.server 4410 --directory site/public   # preview
-cd site && npx wrangler deploy                         # Cloudflare Workers
+node --check site/public/site.js
+python3 site/check.py
+python3 -m http.server 4410 --directory site/public
 ```
 
-`brand/render-receiver.py` renders the receiver in Blender. Its header has the commands.
+Check both answers in the sample call, including changing an answer and replaying the call. For a production deploy, run `cd site && npx wrangler deploy` with the Cloudflare account that owns ryanyannelli.com.
+
+The repository cover and social preview are separate from the website. See `brand/render-receiver.py` and `brand/covers.html` for the rendering and export instructions.

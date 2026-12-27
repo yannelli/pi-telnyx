@@ -1,26 +1,17 @@
 # pi-telnyx
 
-> pi-telnyx is an extension for the pi and pi-rust coding agents. It adds a `phone_call` tool that places a real phone call through Telnyx. A Telnyx voice agent greets the callee, gives the agent's TLDR, asks its questions one at a time, recaps the answers, and hangs up. The tool returns the outcome and the transcript to pi. It needs no webhooks or public URL.
+> An independent MIT-licensed extension by Ryan Yannelli for the pi and pi-rust coding agents. It adds a phone_call tool. A Telnyx voice agent calls you or a contact, delivers a short update, asks questions one at a time and reads the answers back. The coding agent receives the outcome and transcript. This is not an official Telnyx project.
 
-- Install: `pi install git:github.com/yannelli/pi-telnyx`, then run `/telnyx` in pi for the guided setup.
-- Requirements: pi or pi-rust, a Telnyx account, a Telnyx API key, and one Telnyx phone number.
-- Tool `phone_call` parameters: `to` (`me`, a contact name, or E.164), `purpose`, `tldr`, `questions` (up to 8), `context`, `callee_name`, `background`.
-- Outcomes: `completed`, `no_response` (usually voicemail), `not_answered`, `hung_up`, `timed_out`.
-- Commands: `/telnyx` (manager: setup health, live calls, test call, contacts, recent calls, settings), `/telnyx setup` (guided setup), `/telnyx test`, `/telnyx contacts`, `/telnyx history`, `/telnyx voice` (voice, noise cancelling, recording), `/telnyx settings`, `/telnyx hangup`, `/telnyx status`.
-- TUI: a five-step setup wizard, a live-call widget above the editor, a confirm card for unlisted numbers, and tool rows that show the recap and expand to the full transcript. RPC clients get plain dialogs and a status line.
-- Config: `~/.pi/agent/ext/telnyx.json`; API key in `~/.pi/agent/ext/telnyx/keys.json` (mode 0600) or `TELNYX_API_KEY`; recent calls in `~/.pi/agent/ext/telnyx/state.json` (mode 0600).
-- Safety: calls to numbers that are not the user or a saved contact need confirmation by default. The voice agent tells third parties it is an AI assistant.
-- Telnyx APIs used: `POST /v2/texml/ai_calls/{texml_app_id}`, `GET /v2/calls/{call_control_id}`, `POST /v2/calls/{call_control_id}/actions/hangup`, `GET /v2/ai/conversations`, `GET /v2/ai/conversations/{id}/messages`, `GET /v2/ai/conversations/{id}/quality`, `/v2/ai/assistants`, `/v2/phone_numbers`.
+## Setup
 
-## Docs
+- [Quick start](https://pi-telnyx.ryanyannelli.com/#quick-start): install with `pi install git:github.com/yannelli/pi-telnyx`. In pi, run `/telnyx` and choose **Set up phone calls**.
+- Requirements: pi or pi-rust, a Telnyx account, a Telnyx API key and a Telnyx phone number to call from.
+- [How it works](https://pi-telnyx.ryanyannelli.com/#how-it-works): no server, webhook or public URL is needed. Background calls let pi work while waiting for the transcript.
+- [Sample call](https://pi-telnyx.ryanyannelli.com/#sample): an illustrative text conversation about a staging deploy, not a real call.
+- [FAQ](https://pi-telnyx.ryanyannelli.com/#faq): get consent before calling others. By default, numbers outside your contacts require confirmation. Telnyx bills for voice minutes and AI Assistant usage.
 
-- [README](https://github.com/yannelli/pi-telnyx/blob/main/README.md): install, how it works, tool reference, configuration, FAQ
-- [Telnyx API notes](https://github.com/yannelli/pi-telnyx/blob/main/docs/telnyx-api.md): endpoints, request shapes, and how a call is followed without webhooks
-- [Security](https://github.com/yannelli/pi-telnyx/blob/main/SECURITY.md): API key storage and call confirmation
-- [Website](https://pi-telnyx.ryanyannelli.com/)
+## Reference
 
-## Related
-
-- [pi](https://github.com/earendil-works/pi): the coding agent
-- [pi-rust](https://github.com/yannelli/pi-rust): the Rust port of pi
-- [Telnyx outbound AI calls](https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-ai-call)
+- [Source](https://github.com/yannelli/pi-telnyx)
+- [README](https://github.com/yannelli/pi-telnyx/blob/main/README.md): commands, configuration and tool reference.
+- [Security](https://github.com/yannelli/pi-telnyx/blob/main/SECURITY.md): API key, call confirmations and transcripts.

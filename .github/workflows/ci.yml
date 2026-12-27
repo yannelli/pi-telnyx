@@ -30,7 +30,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the built files match their sources
-        run: |
-          python3 site/build.py
-          git diff --exit-code site/public
+      - run: node --check site/public/site.js
+      - run: python3 site/check.py
