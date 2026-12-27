@@ -1,9 +1,9 @@
-import { withIncomingScript } from "./assistant.ts";
+import { saysOwner, withIncomingScript } from "./assistant.ts";
 import type { CallConfig } from "./config.ts";
 import { segment } from "./http.ts";
 import { list, record, text, unwrap } from "./shapes.ts";
 import type { Assistant, TelnyxClient } from "./telnyx.ts";
-import { withoutNulls } from "./voice-draft.ts";
+import { same, withoutNulls } from "./voice-draft.ts";
 
 export type SpamPolicy = "disabled" | "flag_calls" | "reject_calls";
 
@@ -36,9 +36,9 @@ export function telnyxIncomingService(client: TelnyxClient, config: CallConfig):
     const [assistant, app, numbers] = await Promise.all([
       client.getAssistant(config.assistantId ?? ""),
       readApp(client, appId),
-      client.request("GET", "/phone_numbers", { query: { "filter[phone_number]": config.from, "page[size]": 1 } }),
+      client.request("GET", "/phone_numbers", { query: { "filter[phone_number]": config.from?.replace(/\D/g, "") } }),
     ]);
-    const numberId = text(record(list(numbers)[0]).id);
+    const numberId = text(list(numbers).map(record).find((number) => number.phone_number === config.from)?.id);
     if (!assistant) throw new Error("The voice agent no longer exists in Telnyx. Run setup again.");
     if (!numberId) throw new Error("The caller ID number is no longer in your Telnyx account. Run setup again.");
     const voice = record(unwrap(await client.request("GET", `/phone_numbers/${segment(numberId)}/voice`, {})));
@@ -51,7 +51,7 @@ export function telnyxIncomingService(client: TelnyxClient, config: CallConfig):
         atOnce: typeof limit === "number" ? limit : undefined,
         spam: voice.inbound_call_screening === "reject_calls" || voice.inbound_call_screening === "flag_calls" ? voice.inbound_call_screening : "disabled",
         webCalls: assistant.settings.telephony_settings.supports_unauthenticated_web_calls === true,
-        sayOwner: config.sayOwner,
+        sayOwner: saysOwner(assistant),
       },
     };
   };
@@ -72,7 +72,9 @@ export function telnyxIncomingService(client: TelnyxClient, config: CallConfig):
         body.dynamic_variables = withIncomingScript(incoming.assistant, { agentName: config.agentName, ownerName, recorded: incoming.assistant.recordsCalls });
       }
       if (Object.keys(body).length > 0) await client.updateAssistant(incoming.assistant.id, body);
-      return { ...(await load()), settings: next };
+      const saved = await load();
+      if (!same(saved.settings, next)) throw new Error("Telnyx did not take every change. The settings here show what it has now.");
+      return saved;
     },
   };
 }

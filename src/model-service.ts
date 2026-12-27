@@ -1,5 +1,5 @@
 import type { TelnyxClient, Assistant } from "./telnyx.ts";
-import { modelsBody, providerName, toModels, toProviderModels, type Model, type ModelChoice, type ModelDraft } from "./models.ts";
+import { modelsBody, providerName, readModels, toModels, toProviderModels, type Model, type ModelChoice, type ModelDraft } from "./models.ts";
 import { list, record, text } from "./shapes.ts";
 
 const PROVIDER_TIMEOUT_MS = 15_000;
@@ -32,14 +32,17 @@ export function telnyxModelService(client: TelnyxClient, assistantId: string): M
     providerModels,
     async save(assistant, draft) {
       await storeNewKeys(client, draft);
-      return client.updateAssistant(assistant.id, modelsBody(assistant.models, draft));
+      const saved = await client.updateAssistant(assistant.id, modelsBody(assistant.models, draft));
+      const now = readModels(saved);
+      const kept = (["main", "backup"] as const).filter((slot) => now[slot]?.id !== draft[slot]?.id || now[slot]?.baseUrl !== draft[slot]?.baseUrl);
+      if (kept.length > 0) throw new Error(`Telnyx kept the old ${kept.join(" and ")} model. Change it in the Telnyx portal.`);
+      return saved;
     },
   };
 }
 
 async function listKeys(client: TelnyxClient): Promise<string[]> {
-  const body = await client.request("GET", "/integration_secrets", { query: { "page[size]": 250 } });
-  return list(body).map((item) => text(record(item).identifier)).filter((name): name is string => name !== undefined);
+  return (await client.requestAll("/integration_secrets")).map((item) => text(record(item).identifier)).filter((name): name is string => name !== undefined);
 }
 
 /**

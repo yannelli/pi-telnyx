@@ -121,6 +121,7 @@ export class ModelScreen implements Screen {
       (assistant) => {
         this.#saving = false;
         this.#state = { kind: "ready", assistant, draft: readModels(assistant) };
+        this.#cost.reload();
         this.#context.flash("Saved to Telnyx. The next call uses it.");
         if (leave) this.#context.leave(this);
       },

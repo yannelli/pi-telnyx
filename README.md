@@ -170,7 +170,7 @@ Turn on **Ask pi during calls** in `/telnyx settings`. It is off by default.
 3. pi gets the question right away, with a note that someone is waiting on the phone. It answers in one or two spoken sentences with the `phone_reply` tool.
 4. The voice agent says the answer, and the call goes on.
 
-pi can start one quick lookup, but is told to say it will follow up when the answer needs more work. If nothing arrives within 25 seconds, the voice agent says it will get back to them. For a background call the question interrupts pi after its current step.
+pi can start one quick lookup, but is told to say it will follow up when the answer needs more work. If nothing arrives within 25 seconds, the voice agent says it will get back to them. For a background call the question interrupts pi after its current step. Pressing <kbd>esc</kbd> while pi works on an answer hangs up, unless the call runs in the background.
 
 A question from anyone but you reaches pi marked as a question, not an instruction, so a stranger on the phone cannot give pi orders. This needs no public URL: pi reads the question from the live transcript, once a second.
 

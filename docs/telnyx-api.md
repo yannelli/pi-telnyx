@@ -71,7 +71,7 @@ Errors with status 0 (network), 408, 429, or 5xx are retried for 5 polls in a ro
 | `POST /ai/assistants/{id}` | `model` and `llm_api_key_ref`, or `external_llm` with `model`, `base_url`, `llm_api_key_ref`, and `authentication_method: "token"` ([Custom LLMs](https://developers.telnyx.com/docs/inference/ai-assistants/custom-llm)). `fallback_config` takes the same fields for the backup. |
 | `GET {base_url}/models` | The provider's own list. OpenRouter's is public and has prices. |
 
-A field left out of an update keeps its value, so switching away from `external_llm` or removing the backup sends `null`. The docs show `null` only for `extra_headers`. Not yet tried on a live account.
+A field left out of an update keeps its value, so switching away from `external_llm` or removing the backup sends `null`. The docs show `null` only for `extra_headers`. Its API schema does not list null for the others, so pi checks the answer and says when Telnyx kept the old model. Moving to another provider also sends `extra_headers: null`, since Telnyx keeps headers that are left out. Not yet tried on a live account.
 
 ## Asking pi during a call
 
@@ -89,6 +89,7 @@ The arguments of `ask_pi` are not documented, so the question is looked up by na
 
 | Request | Use |
 | --- | --- |
+| `GET /phone_numbers?filter[phone_number]=13125550100` | The number's id. The filter takes digits only and also matches parts of longer numbers. |
 | `GET` and `PATCH /texml_applications/{id}` | `inbound.channel_limit`. The update needs `friendly_name` and `voice_url`. |
 | `GET` and `PATCH /phone_numbers/{id}/voice` | `inbound_call_screening`: `disabled`, `flag_calls`, or `reject_calls`. Telnyx charges monthly for it. |
 | `POST /ai/assistants/{id}` | `telephony_settings.supports_unauthenticated_web_calls` and `time_limit_secs` (1800 when unset, and it also ends outgoing calls) |

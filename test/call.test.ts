@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { startCall, watchCall, type CallRecord, type Timings } from "../src/call.ts";
+import { pickConversation, startCall, watchCall, type CallRecord, type Timings } from "../src/call.ts";
 import { TelnyxClient, TelnyxError } from "../src/telnyx.ts";
 import { mockTelnyx, type MockHandler, type MockTelnyx } from "./mock-telnyx.ts";
 
@@ -275,5 +275,19 @@ describe("TelnyxClient", () => {
   it("treats a hangup on an ended call as done", async () => {
     const { client } = await serve(() => ({ status: 422, body: { errors: [{ code: "90018", title: "Call has already ended" }] } }));
     await client.hangup("v3:call-1");
+  });
+});
+
+describe("pickConversation", () => {
+  const tagged = (id: string, call_control_id?: string) => ({ id, metadata: call_control_id ? { call_control_id } : {} }) as Parameters<typeof pickConversation>[0][number];
+
+  it("never takes the conversation of another call to the same number", () => {
+    assert.equal(pickConversation([tagged("b", "v3:b")], "v3:a"), undefined);
+    assert.equal(pickConversation([tagged("b", "v3:b"), tagged("a", "v3:a")], "v3:a")?.id, "a");
+  });
+
+  it("falls back when the tag is missing or cannot be compared", () => {
+    assert.equal(pickConversation([tagged("untagged")], "v3:a")?.id, "untagged");
+    assert.equal(pickConversation([tagged("other", "5f1c-uuid")], "v3:a")?.id, "other");
   });
 });

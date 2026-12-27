@@ -146,7 +146,7 @@ export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void 
       tldr: "This is a test call from the pi-telnyx extension. If you can hear me, calls from pi work.",
       questions: ["Can you hear me clearly?"],
     };
-    const record = await dial(ready, target, brief, false).catch((error: unknown) => {
+    const record = await dial(ready, target, brief, { withPi: false }).catch((error: unknown) => {
       throw new Error(explainFailure(error, "placing the test call"));
     });
     ctx.ui.notify(`Calling ${describeTarget(target)}. Pick up to meet ${ready.config.agentName}.`, "info");

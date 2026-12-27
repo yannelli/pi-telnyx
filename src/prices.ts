@@ -1,5 +1,5 @@
 import type { TelnyxHttp } from "./http.ts";
-import { list, record, text } from "./shapes.ts";
+import { record, text } from "./shapes.ts";
 
 /** Telnyx's public prices in US dollars. A price Telnyx does not list is left out. */
 export interface PriceList {
@@ -13,8 +13,8 @@ export interface PriceList {
   noise: Partial<Record<string, number>>;
   /** Answering machine detection, per call. */
   voicemailCheck?: number;
-  /** Voices outside Telnyx, per character, by the provider's name in the voice id. */
-  voices: Partial<Record<string, number>>;
+  /** Voices outside Telnyx, per character, by what their voice ids look like. */
+  voices: Array<{ id: RegExp; rate: number }>;
 }
 
 interface Price {
@@ -22,16 +22,20 @@ interface Price {
   rate: number;
 }
 
-const VOICE_NAMES: Record<string, RegExp> = {
-  aws: /(^|Features )Neural Text-To-Speech/i,
-  azure: /Azure Neural HD Text-To-Speech/i,
-  humain: /Humain Text-To-Speech/i,
-  inworld: /Inworldmax Text-To-Speech/i,
-  minimax: /Minimax Text-To-Speech/i,
-  resemble: /Resemble Text-To-Speech/i,
-  rime: /Rime Text-To-Speech/i,
-  soniox: /Soniox Text-To-Speech/i,
-};
+/** Prices differ within a provider, so a voice without a clear match stays unpriced. */
+const VOICE_FAMILIES: ReadonlyArray<{ id: RegExp; price: RegExp }> = [
+  { id: /^aws\..*generative/i, price: /Features Generative Text-To-Speech/i },
+  { id: /^aws\..*neural/i, price: /Features Neural Text-To-Speech/i },
+  { id: /^azure\..*HD/i, price: /Azure Neural HD Text-To-Speech/i },
+  { id: /^azure\.(?!.*(HD|MAI)).*neural$/i, price: /Azure Neural Standard Text-To-Speech/i },
+  { id: /^humain\./i, price: /Humain Text-To-Speech/i },
+  { id: /^inworld\..*max/i, price: /Inworldmax Text-To-Speech/i },
+  { id: /^inworld\..*mini/i, price: /Inworldmini Text-To-Speech/i },
+  { id: /^minimax\./i, price: /Minimax Text-To-Speech/i },
+  { id: /^resemble\./i, price: /Resemble Text-To-Speech/i },
+  { id: /^rime\./i, price: /Rime Text-To-Speech/i },
+  { id: /^soniox\./i, price: /Soniox Text-To-Speech/i },
+];
 
 /** GET /pricing/products/{slug}. The catalog is public, and prices change without a release of pi-telnyx. */
 export async function loadPrices(http: TelnyxHttp): Promise<PriceList> {
@@ -52,25 +56,21 @@ export async function loadPrices(http: TelnyxHttp): Promise<PriceList> {
       deepfilternet: find(voiceApi, /Standard Noise Suppression/i),
     },
     voicemailCheck: find(voiceApi, /Premium AMD/i),
-    voices: Object.fromEntries(
-      Object.entries(VOICE_NAMES).map(([provider, name]) => {
-        const matches = voiceApi.filter((price) => name.test(price.name));
-        return [provider, (matches.find((price) => /\bAI\b/.test(price.name)) ?? matches[0])?.rate];
-      }),
-    ),
+    voices: VOICE_FAMILIES.flatMap(({ id, price }) => {
+      const matches = voiceApi.filter((item) => price.test(item.name));
+      const rate = (matches.find((item) => /\bAI\b/.test(item.name)) ?? matches[0])?.rate;
+      return rate === undefined ? [] : [{ id, rate }];
+    }),
   };
 }
 
 async function readProduct(http: TelnyxHttp, slug: string, filter: Record<string, string> = {}): Promise<Price[]> {
   const prices: Price[] = [];
-  for (let page = 1; ; page++) {
-    const body = await http.request("GET", `/pricing/products/${slug}`, { query: { "page[size]": 100, "page[number]": page, ...filter } });
-    for (const value of list(body)) {
-      const item = record(value);
-      const name = text(item.name) ?? text(item.description);
-      const rate = Number(item.rate ?? NaN);
-      if (name && Number.isFinite(rate)) prices.push({ name, rate });
-    }
-    if (page >= Number(record(record(body).meta).total_pages ?? 1)) return prices;
+  for (const value of await http.requestAll(`/pricing/products/${slug}`, filter)) {
+    const item = record(value);
+    const name = text(item.name) ?? text(item.description);
+    const rate = Number(item.rate ?? NaN);
+    if (name && Number.isFinite(rate)) prices.push({ name, rate });
   }
+  return prices;
 }

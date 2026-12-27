@@ -22,15 +22,27 @@ export function estimateFor(ports: ManagerPorts, data: CostData, settings: Assis
 
 /** The estimate under the voice and model settings. It follows the unsaved draft. */
 export class CostLine {
+  readonly #context: ScreenContext;
   readonly #ports: ManagerPorts;
   #data: CostData | undefined;
 
   constructor(context: ScreenContext) {
+    this.#context = context;
     this.#ports = context.ports;
+    this.#load();
+  }
+
+  /** After saving a model, since its provider may have a price list of its own. */
+  reload(): void {
+    this.#ports.costs?.forget();
+    this.#load();
+  }
+
+  #load(): void {
     this.#ports.costs?.load().then(
       (data) => {
         this.#data = data;
-        context.render();
+        this.#context.render();
       },
       // The settings still work without prices. Cost and speed shows the error.
       () => undefined,

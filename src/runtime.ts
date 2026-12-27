@@ -120,7 +120,8 @@ export class Runtime {
       say: (message) => ready.client.addSystemMessage(record.callId, message),
       deliver: (event) => {
         if (event.kind !== "question") this.#lines.delete(record.callId);
-        if (line.stop.signal.aborted) return;
+        // The session is over. A call the user hung up on still reports how it ended.
+        if (line.stop.signal.aborted && !line.hangUpOnStop) return;
         try {
           options.deliver(event);
         } catch (error) {
@@ -135,7 +136,7 @@ export class Runtime {
       signal: line.stop.signal,
       hangUpOnAbort: () => line.hangUpOnStop,
       onProgress: (progress) => {
-        line.hear(progress.record.asks ?? []);
+        if (progress.phase !== "ended") line.hear(progress.record.asks ?? []);
         line.onProgress?.(progress);
       },
     }).then(
@@ -145,13 +146,13 @@ export class Runtime {
     return line;
   }
 
-  /** The live call to talk to. */
-  findLine(callId?: string): Line {
-    const lines = [...this.#lines.values()];
-    const line = callId ? this.#lines.get(callId) : lines.length === 1 ? lines[0] : undefined;
+  /** The live call with this id. Never a guess, since the words would reach the wrong person. */
+  findLine(callId: string): Line {
+    const line = this.#lines.get(callId);
     if (line) return line;
-    if (lines.length === 0) throw new Error("No call is live.");
-    throw new Error(`Pass call_id. Live calls: ${lines.map((item) => `${item.record.callId} (${item.record.toName ?? formatNumber(item.record.to)})`).join(", ")}.`);
+    const lines = [...this.#lines.values()];
+    if (lines.length === 0) throw new Error("That call has ended, so they did not hear this. No other call is live.");
+    throw new Error(`No live call has this id, so nobody heard this. Live calls: ${lines.map((item) => `${item.record.callId} (${item.record.toName ?? formatNumber(item.record.to)})`).join(", ")}.`);
   }
 
   /** A tool read how the call ended. */
@@ -159,9 +160,13 @@ export class Runtime {
     this.#lines.delete(line.record.callId);
   }
 
-  /** The agent finished its turn. Calls it no longer waits on report as messages from now on. */
-  releaseLines(): void {
+  /** The agent finished its turn. Calls it no longer waits on report as messages, or end when the user stopped it. */
+  releaseLines(stopped = false): void {
     for (const line of this.#lines.values()) {
+      if (stopped) {
+        line.hangUp();
+        continue;
+      }
       line.release();
       if (line.background) this.live.background(line.record.callId);
     }

@@ -1,5 +1,5 @@
 import { segment, type TelnyxHttp } from "./http.ts";
-import { list, record, text, unwrap, type ConversationMessage } from "./shapes.ts";
+import { record, text, unwrap, type ConversationMessage } from "./shapes.ts";
 import type { Assistant } from "./telnyx.ts";
 
 /** The voice agent's tool for asking pi something while the person is on the line. */
@@ -33,7 +33,7 @@ const DEFINITION = {
 /** Adds the tool to the assistant or removes it. Returns whether anything changed. */
 export async function setAskTool(http: TelnyxHttp, assistant: Assistant, on: boolean): Promise<boolean> {
   if (assistant.toolNames.includes(ASK_TOOL) === on) return false;
-  const tools = list(await http.request("GET", "/ai/tools", { query: { "page[size]": 250 } })).map(record);
+  const tools = (await http.requestAll("/ai/tools")).map(record);
   const found = text(tools.find((tool) => tool.display_name === DISPLAY_NAME)?.id);
   const path = (id: string) => `/ai/assistants/${segment(assistant.id)}/tools/${segment(id)}`;
   if (!on) {

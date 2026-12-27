@@ -21,6 +21,13 @@ export interface LineOptions {
   answerWaitMs?: number;
 }
 
+/** A question without an answer yet. */
+interface Pending {
+  timer: ReturnType<typeof setTimeout>;
+  /** pi has read it, so its next reply answers it. */
+  read: boolean;
+}
+
 /**
  * One call that pi placed and can still talk to. A foreground call hands its events to the tool that waits for them.
  * Everything else reaches pi as messages.
@@ -39,8 +46,9 @@ export class Line {
   readonly #options: LineOptions;
   readonly #queue: LineEvent[] = [];
   readonly #seen = new Set<string>();
+  /** Oldest first, by the id of the question. */
+  readonly #pending = new Map<string, Pending>();
   #waiter: ((event: LineEvent) => void) | undefined;
-  #timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: LineOptions) {
     this.record = options.record;
@@ -65,29 +73,38 @@ export class Line {
     for (const ask of asks) {
       if (this.#seen.has(ask.id)) continue;
       this.#seen.add(ask.id);
-      clearTimeout(this.#timer);
-      this.#timer = setTimeout(() => void this.#options.say(NO_ANSWER).catch(() => undefined), this.#options.answerWaitMs ?? ANSWER_WAIT_MS);
+      const giveUp = () => {
+        this.#pending.delete(ask.id);
+        void this.#options.say(NO_ANSWER).catch(() => undefined);
+      };
+      this.#pending.set(ask.id, { timer: setTimeout(giveUp, this.#options.answerWaitMs ?? ANSWER_WAIT_MS), read: false });
       this.#emit({ kind: "question", ask });
     }
   }
 
   finish(event: Exclude<LineEvent, { kind: "question" }>): void {
     this.#open = false;
-    clearTimeout(this.#timer);
+    for (const { timer } of this.#pending.values()) clearTimeout(timer);
+    this.#pending.clear();
+    // Nobody is waiting for these answers anymore.
+    this.#queue.length = 0;
     this.#emit(event);
   }
 
   /** Sends pi's words to the voice agent, which says them right away. */
   async reply(message: string): Promise<void> {
     if (!this.#open) throw new Error("The call has ended, so they did not hear this.");
-    clearTimeout(this.#timer);
+    const answered = [...this.#pending].find(([, question]) => question.read);
     await this.#options.say(answerMessage(message));
+    if (!answered) return;
+    clearTimeout(answered[1].timer);
+    this.#pending.delete(answered[0]);
   }
 
   /** The next question, or how the call ended. */
   next(): Promise<LineEvent> {
     const queued = this.#queue.shift();
-    if (queued) return Promise.resolve(queued);
+    if (queued) return Promise.resolve(this.#read(queued));
     return new Promise((resolve) => {
       this.#waiter = resolve;
     });
@@ -98,14 +115,27 @@ export class Line {
     if (this.#background || this.#waiter) return;
     this.#background = true;
     this.hangUpOnStop = false;
-    for (const event of this.#queue.splice(0)) this.#options.deliver(event);
+    for (const event of this.#queue.splice(0)) this.#options.deliver(this.#read(event));
+  }
+
+  /** The user stopped pi while the call was live. How it ended still reaches pi, with the next prompt. */
+  hangUp(): void {
+    if (this.#background) return;
+    this.#background = !this.#waiter;
+    this.stop.abort();
   }
 
   #emit(event: LineEvent): void {
     const waiter = this.#waiter;
     this.#waiter = undefined;
-    if (waiter) waiter(event);
-    else if (this.#background) this.#options.deliver(event);
+    if (waiter) waiter(this.#read(event));
+    else if (this.#background) this.#options.deliver(this.#read(event));
     else this.#queue.push(event);
+  }
+
+  #read(event: LineEvent): LineEvent {
+    const question = event.kind === "question" ? this.#pending.get(event.ask.id) : undefined;
+    if (question) question.read = true;
+    return event;
   }
 }

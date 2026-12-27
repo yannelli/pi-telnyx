@@ -5,8 +5,8 @@ import type { CallBrief } from "./brief.ts";
 import type { CallRecord } from "./call.ts";
 import { loadConfig, saveConfig } from "./config.ts";
 import type { Line, LineEvent } from "./line.ts";
-import { describeTarget, resolveTarget, type Target } from "./phone.ts";
-import { dial, explainFailure, loadReady } from "./ready.ts";
+import { describeTarget, formatNumber, resolveTarget, type Target } from "./phone.ts";
+import { CallCancelled, dial, explainFailure, loadReady } from "./ready.ts";
 import { progressLine, questionText, reportText } from "./report.ts";
 import { lostTrack, type Runtime } from "./runtime.ts";
 import { confirmCall } from "./ui/confirm.ts";
@@ -91,7 +91,7 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
           );
         }
         const choice = await confirmCall(ctx, { target, brief, contacts: ready.config.contacts }, signal);
-        if (signal?.aborted) throw new Error("The call was cancelled before dialing.");
+        if (signal?.aborted) throw new CallCancelled();
         if (choice.kind === "cancel") {
           return {
             content: [{ type: "text", text: "The user declined this call. Do not call again unless they ask." }],
@@ -101,12 +101,13 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
         if (choice.kind === "save") savedContact = await saveContact(runtime, target, choice.name);
       }
 
-      // No abort signal here: an aborted dial could still ring with no call id to hang up.
+      // The signal stops the preparation but not the dial itself, which could still ring with no call id to hang up.
       // The line below sees the aborted signal on its first pass and hangs up instead.
       let record: CallRecord;
       try {
-        record = await dial(ready, target, brief);
+        record = await dial(ready, target, brief, { signal });
       } catch (error) {
+        if (error instanceof CallCancelled) throw error;
         throw new Error(explainFailure(error, `placing the call to ${describeTarget(target)}`));
       }
 
@@ -116,10 +117,10 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
         toOwner: target.isOwner,
         background,
         info: { ...base, savedContact },
-        deliver: (event) => deliverEvent(pi, line, event),
+        deliver: (event) => deliverEvent(pi, runtime, line, event),
       });
       if (background) {
-        const asks = record.asksPi ? " If they ask you something, it arrives as a message: answer it at once with phone_reply." : "";
+        const asks = record.asksPi ? " If they ask you something, it arrives as a message: answer it at once with phone_reply and that call id." : "";
         const text = `Calling ${describeTarget(target)} now (call id ${record.callId}). The transcript arrives as a message when the call ends.${asks} Keep working, and do not call them again meanwhile.`;
         return { content: [{ type: "text", text }], details: { ...base, record, background: true, savedContact } };
       }
@@ -163,11 +164,15 @@ export async function waitOnLine(
 }
 
 /** Hands an event to the agent as a message. A question cuts in after the current step, since someone is waiting. */
-function deliverEvent(pi: ExtensionAPI, line: Line, event: LineEvent): void {
-  pi.sendMessage(
-    { customType: MESSAGE_TYPE, content: eventText(line, event), display: true, details: eventDetails(line, event) },
-    { deliverAs: event.kind === "question" ? "steer" : "followUp", triggerTurn: true },
-  );
+function deliverEvent(pi: ExtensionAPI, runtime: Runtime, line: Line, event: LineEvent): void {
+  const message = { customType: MESSAGE_TYPE, content: eventText(line, event), display: true, details: eventDetails(line, event) };
+  // The user stopped pi to end this call, so its result waits for their next prompt.
+  if (line.stop.signal.aborted) {
+    const problem = event.kind === "failed" ? lostTrack(event.error, line.record) : line.record.warning;
+    runtime.notify(problem ?? `Hung up on ${line.record.toName ?? formatNumber(line.record.to)}.`, problem ? "error" : "info");
+    return pi.sendMessage(message, { deliverAs: "nextTurn" });
+  }
+  pi.sendMessage(message, { deliverAs: event.kind === "question" ? "steer" : "followUp", triggerTurn: true });
 }
 
 function eventText(line: Line, event: LineEvent): string {

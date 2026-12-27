@@ -10,6 +10,8 @@
 - Setup limits incoming calls to one at a time, turns off calls from websites, and sets the assistant's own time limit to yours. Telnyx's default of 30 minutes used to end longer calls.
 - Callers no longer hear your name, and the voice agent no longer tells them it will pass on that they called.
 - Noise cancelling starts at 50% instead of 80%.
+- Fixed: two calls to the same number at once could share one transcript.
+- Fixed: stopping pi while it prepared a call could still ring the phone.
 - `/telnyx voice`: change the voice, speed, noise cancelling, background sound, recording, interruptions, silence limits, and speech-to-text from the terminal, saved to Telnyx in one update.
 - Search the Telnyx voices and hear a sample before picking one.
 - Play or delete a call's recording in Recent calls.

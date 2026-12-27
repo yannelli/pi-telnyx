@@ -65,7 +65,7 @@ function keyPicker(flow: ModelFlow, owner: string, next: (key: Pick<ModelChoice,
     title: `${owner} key`,
     placeholder: "a key's name",
     loading: "Getting your stored keys from Telnyx…",
-    selected: flow.current?.keyRef,
+    selected: flow.current?.keyRef ? `key:${flow.current.keyRef}` : undefined,
     help: "Telnyx keeps provider keys as integration secrets and never shows them again.",
     load: async () => [
       { id: PASTE, label: "Paste a new key", detail: "stored in Telnyx when you save" },

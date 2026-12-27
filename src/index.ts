@@ -30,7 +30,10 @@ export default function telnyx(pi: ExtensionAPI): void {
     await welcome(runtime, ctx);
   });
 
-  pi.on("agent_end", () => runtime.releaseLines());
+  pi.on("agent_end", (event) => {
+    const last = event.messages.at(-1);
+    runtime.releaseLines(last?.role === "assistant" && last.stopReason === "aborted");
+  });
 
   pi.on("session_shutdown", (_event, ctx) => {
     // Calls keep running on Telnyx with their own time limit. Only the watching stops.

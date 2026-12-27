@@ -1,3 +1,4 @@
+import { isUs48 } from "./phone.ts";
 import { providerName, type ModelChoice, type TokenPrices } from "./models.ts";
 import type { PriceList } from "./prices.ts";
 import type { AssistantSettings } from "./shapes.ts";
@@ -40,14 +41,14 @@ export function estimateCost(input: CostInput): CostEstimate {
     { label: "Voice engine", amount: prices.engine, per: "minute", note: "speech to text and Telnyx voices" },
     { label: "Model", amount: tokenCost(input.tokenPrices), per: "minute", note: modelNote(input) },
     { label: "Voice API", amount: prices.callFee, per: "minute" },
-    input.to?.startsWith("+1")
+    input.to && isUs48(input.to)
       ? { label: "Phone network", amount: prices.usNetwork, per: "minute", note: "to most US numbers" }
       : { label: "Phone network", per: "minute", note: "depends on the country" },
   ];
-  const voice = String(settings.voice_settings.voice ?? "").split(".")[0]?.toLowerCase() ?? "";
-  if (voice && voice !== "telnyx") {
-    const rate = prices.voices[voice];
-    lines.push({ label: "Voice", amount: rate === undefined ? undefined : rate * SPOKEN_CHARACTERS, per: "minute", note: rate === undefined ? "billed by its provider" : "not a Telnyx voice" });
+  const voice = String(settings.voice_settings.voice ?? "");
+  if (voice && !/^telnyx\./i.test(voice)) {
+    const rate = prices.voices.find((family) => family.id.test(voice))?.rate;
+    lines.push({ label: "Voice", amount: rate === undefined ? undefined : rate * SPOKEN_CHARACTERS, per: "minute", note: rate === undefined ? "Telnyx lists no price for it" : "not a Telnyx voice" });
   }
   const noise = String(telephony.noise_suppression ?? "disabled");
   if (noise !== "disabled") lines.push({ label: "Noise cancelling", amount: prices.noise[noise], per: "minute" });

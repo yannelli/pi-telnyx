@@ -137,10 +137,6 @@ const claimedConversations = new Set<string>();
 
 /** Polls Telnyx until the call ends and fills in the record's outcome and transcript. */
 export async function watchCall(record: CallRecord, options: WatchOptions): Promise<CallRecord> {
-  return runWatch(record, options, (id) => claimedConversations.add(id));
-}
-
-async function runWatch(record: CallRecord, options: WatchOptions, claim: (id: string) => void): Promise<CallRecord> {
   const timings = { ...DEFAULT_TIMINGS, ...options.timings };
   const { client, signal } = options;
   const started = Date.parse(record.startedAt);
@@ -172,7 +168,7 @@ async function runWatch(record: CallRecord, options: WatchOptions, claim: (id: s
           signal,
         );
         conversation = pickConversation(candidates, record.callId);
-        if (conversation) claim(conversation.id);
+        if (conversation) claimedConversations.add(conversation.id);
       }
       if (conversation) {
         record.conversationId = conversation.id;
@@ -243,8 +239,15 @@ async function stopCall(record: CallRecord, options: WatchOptions, timings: Timi
 
 /** Prefers the conversation Telnyx tagged with this call id, then the newest one no earlier watch used. */
 export function pickConversation(candidates: Conversation[], callId: string): Conversation | undefined {
-  const exact = candidates.find((item) => item.metadata.call_control_id === callId);
-  return exact ?? candidates.find((item) => !claimedConversations.has(item.id));
+  const tag = (item: Conversation) => item.metadata.call_control_id;
+  const exact = candidates.find((item) => tag(item) === callId);
+  return exact ?? candidates.find((item) => !claimedConversations.has(item.id) && !isOtherCall(tag(item), callId));
+}
+
+/** Two call control ids, such as "v3:abc", can be compared. A tag in another format proves nothing. */
+function isOtherCall(tag: unknown, callId: string): boolean {
+  const version = (id: string) => /^v\d+:/.exec(id)?.[0];
+  return typeof tag === "string" && tag !== callId && version(tag) !== undefined && version(tag) === version(callId);
 }
 
 export function toTranscript(messages: ConversationMessage[]): TranscriptLine[] {

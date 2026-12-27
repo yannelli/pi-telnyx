@@ -25,12 +25,12 @@ interface Harness {
   asked: Array<string | undefined>;
 }
 
-async function open(initial: InitialScreen): Promise<Harness> {
+async function open(initial: InitialScreen, saved = assistant()): Promise<Harness> {
   const saves: ModelDraft[] = [];
   const incomingSaves: IncomingSettings[] = [];
   const asked: Array<string | undefined> = [];
   const models: ModelService = {
-    load: async () => assistant(),
+    load: async () => saved,
     models: async () => [
       { id: "zai-org/GLM-5.3-Flash", owner: "Telnyx", recommended: true, prices: { prompt: 1.35, cached: 0.27, completion: 4.5 } },
       { id: "zai-org/GLM-5.2", owner: "Telnyx", recommended: false },
@@ -56,10 +56,11 @@ async function open(initial: InitialScreen): Promise<Harness> {
   };
   const costs: CostService = {
     load: async () => ({
-      prices: { engine: 0.05, callFee: 0.002, usNetwork: 0.005, noise: { aicoustics: 0.003 }, voicemailCheck: 0.0065, voices: {} },
+      prices: { engine: 0.05, callFee: 0.002, usNetwork: 0.005, noise: { aicoustics: 0.003 }, voicemailCheck: 0.0065, voices: [] },
       speeds: [{ versionId: "version-1", medianMs: 1100, slowMs: 1900 }],
       tokenPrices: (choice) => choice?.prices ?? (choice?.baseUrl ? undefined : { prompt: 1.35, cached: 0.27, completion: 4.5 }),
     }),
+    forget: () => {},
     test: async () => ({ modelMs: 420, voiceMs: 210 }),
   };
   const ports: ManagerPorts = {
@@ -145,6 +146,15 @@ describe("model screen", () => {
     assert.equal(saves[0]?.backup?.newKey, "sk-or-0123456789");
     press("x");
     assert.match(screen(), /Backup model\s+none/);
+  });
+
+  it("starts on the key the model already uses", async () => {
+    const { screen, press } = await open("model", assistant({ models: { model: "zai-org/GLM-5.2", external_llm: { model: "x/fast", base_url: "https://openrouter.ai/api/v1", llm_api_key_ref: "my-openai" } } }));
+    press(KEY.enter);
+    await flush();
+    press(KEY.enter, KEY.enter);
+    await flush();
+    assert.match(screen(), /▸ my-openai/);
   });
 
   it("takes a typed model id when Telnyx holds the key", async () => {

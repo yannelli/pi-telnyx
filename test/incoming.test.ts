@@ -13,12 +13,19 @@ afterEach(async () => {
   mock = undefined;
 });
 
-async function service() {
-  mock = await mockTelnyx(({ path }) => {
-    if (path === "/v2/ai/assistants/assistant-1") return { body: { id: "assistant-1", name: "pi-telnyx voice agent", dynamic_variables: { office: "9 to 5" }, telephony_settings: { user_idle_timeout_secs: 40, fallback_destination: null } } };
-    if (path === "/v2/texml_applications/app-1") return { body: { data: { friendly_name: "ai-app", voice_url: "https://api.telnyx.com/x", inbound: { sip_subdomain: "ada", channel_limit: null } } } };
-    if (path === "/v2/phone_numbers") return { body: { data: [{ id: "n1", phone_number: "+13125550100" }] } };
-    if (path === "/v2/phone_numbers/n1/voice") return { body: { data: { inbound_call_screening: "disabled" } } };
+/** Telnyx with one number. It keeps what a save changes. */
+async function service(options: { greeting?: string; screeningFails?: boolean } = {}) {
+  const assistant = { id: "assistant-1", name: "pi-telnyx voice agent", dynamic_variables: { office: "9 to 5", call_greeting: options.greeting }, telephony_settings: { user_idle_timeout_secs: 40, fallback_destination: null } };
+  const app = { friendly_name: "ai-app", voice_url: "https://api.telnyx.com/x", inbound: { sip_subdomain: "ada", channel_limit: null } };
+  const voice = { inbound_call_screening: "disabled" };
+  mock = await mockTelnyx(({ method, path, query, body }) => {
+    const change = method === "GET" ? {} : body;
+    if (path === "/v2/ai/assistants/assistant-1") return { body: Object.assign(assistant, change) };
+    if (path === "/v2/texml_applications/app-1") return { body: { data: Object.assign(app, change) } };
+    // Telnyx finds nothing for a filter with a plus sign, and part of a number matches others too.
+    if (path === "/v2/phone_numbers") return { body: { data: query.get("filter[phone_number]") === "13125550100" ? [{ id: "n0", phone_number: "+131255501001" }, { id: "n1", phone_number: "+13125550100" }] : [] } };
+    if (path === "/v2/phone_numbers/n1/voice" && method === "PATCH" && options.screeningFails) return { status: 422, body: {} };
+    if (path === "/v2/phone_numbers/n1/voice") return { body: { data: Object.assign(voice, change) } };
     return undefined;
   });
   const config: CallConfig = { ...defaultConfig(), assistantId: "assistant-1", texmlAppId: "app-1", from: "+13125550100", owner: { name: "Ada", number: "+15551230000" } };
@@ -39,6 +46,18 @@ describe("incoming calls", () => {
     assert.deepEqual(changes(), [
       ["PATCH", "/v2/texml_applications/app-1", { friendly_name: "ai-app", voice_url: "https://api.telnyx.com/x", inbound: { sip_subdomain: "ada", channel_limit: 1 } }],
     ]);
+  });
+
+  it("reads from Telnyx whether callers hear the name", async () => {
+    const incoming = await service({ greeting: "Hi, this is Pi, an AI assistant for Ada. This line only makes outbound calls." });
+    assert.equal((await incoming.load()).settings.sayOwner, true);
+  });
+
+  it("shows what a failed save left behind", async () => {
+    const incoming = await service({ screeningFails: true });
+    const loaded = await incoming.load();
+    await assert.rejects(incoming.save(loaded, { ...loaded.settings, atOnce: 2, spam: "reject_calls" }), /422/);
+    assert.deepEqual((await incoming.load()).settings, { atOnce: 2, spam: "disabled", webCalls: false, sayOwner: false });
   });
 
   it("changes screening and the script for callers", async () => {

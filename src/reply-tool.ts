@@ -16,7 +16,7 @@ const parameters = Type.Object({
     minLength: 1,
     maxLength: 500,
   }),
-  call_id: Type.Optional(Type.String({ description: "The call id, when more than one call is live." })),
+  call_id: Type.String({ description: "The call id from the question you are answering." }),
 });
 
 const active = new WeakSet<ExtensionAPI>();

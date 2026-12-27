@@ -1,4 +1,7 @@
-import { describeError, parseJson } from "./shapes.ts";
+import { describeError, list, parseJson, record } from "./shapes.ts";
+
+/** The largest page every Telnyx list accepts. */
+const PAGE_SIZE = 100;
 
 export class TelnyxError extends Error {
   override name = "TelnyxError";
@@ -71,6 +74,16 @@ export class TelnyxHttp {
       throw new TelnyxError(`Telnyx ${response.status} on ${method} ${path}: ${detail}`, response.status, code);
     }
     return body;
+  }
+
+  /** GET every page of a list. */
+  async requestAll(path: string, query: Query = {}): Promise<unknown[]> {
+    const items: unknown[] = [];
+    for (let page = 1; ; page++) {
+      const body = await this.request("GET", path, { query: { ...query, "page[size]": PAGE_SIZE, "page[number]": page } });
+      items.push(...list(body));
+      if (page >= Number(record(record(body).meta).total_pages ?? 1)) return items;
+    }
   }
 }
 

@@ -122,23 +122,31 @@ export class IncomingScreen implements Screen {
         }, "Saved to Telnyx.");
       },
       (error: unknown) => {
-        this.#saving = false;
         this.#context.flash(`Not saved: ${(error as Error).message}`, "error");
+        this.#reload(state.draft);
       },
     );
+  }
+
+  /** A failed save can leave some changes on Telnyx, so the next one starts from what is there now. */
+  #reload(draft: IncomingSettings): void {
+    this.#service.load().then(
+      (incoming) => this.#show({ kind: "ready", incoming, draft }),
+      (error: unknown) => this.#show({ kind: "error", message: (error as Error).message }),
+    );
+  }
+
+  #show(state: State): void {
+    this.#saving = false;
+    this.#state = state;
+    this.#context.render();
   }
 
   #load(): void {
     this.#state = { kind: "loading" };
     this.#service.load().then(
-      (incoming) => {
-        this.#state = { kind: "ready", incoming, draft: { ...incoming.settings } };
-        this.#context.render();
-      },
-      (error: unknown) => {
-        this.#state = { kind: "error", message: (error as Error).message };
-        this.#context.render();
-      },
+      (incoming) => this.#show({ kind: "ready", incoming, draft: { ...incoming.settings } }),
+      (error: unknown) => this.#show({ kind: "error", message: (error as Error).message }),
     );
   }
 

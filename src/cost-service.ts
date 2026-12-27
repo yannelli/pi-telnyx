@@ -15,6 +15,8 @@ export interface CostData {
 
 export interface CostService {
   load(): Promise<CostData>;
+  /** The next load reads everything again. The price lists depend on the saved model. */
+  forget(): void;
   test(model: string, voice: string): Promise<SpeedTest>;
 }
 
@@ -25,6 +27,9 @@ export function telnyxCostService(client: TelnyxClient, assistantId: string): Co
       data ??= load(client, assistantId);
       data.catch(() => (data = undefined));
       return data;
+    },
+    forget() {
+      data = undefined;
     },
     test: (model, voice) => testSpeed(client, model, voice),
   };

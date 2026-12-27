@@ -58,6 +58,8 @@ describe("modelsBody", () => {
     assert.deepEqual(modelsBody(external, { main: { id: "zai-org/GLM-5.2" }, backup: undefined }), { model: "zai-org/GLM-5.2", external_llm: null });
     const renamed = modelsBody(external, { main: { id: "x/z", baseUrl: OPENROUTER }, backup: undefined }).external_llm as Record<string, unknown>;
     assert.deepEqual(renamed, { model: "x/z", base_url: OPENROUTER, extra_headers: { "x-team": "a" } });
+    const moved = modelsBody(external, { main: { id: "x/z", baseUrl: "https://api.example.com/v1" }, backup: undefined }).external_llm as Record<string, unknown>;
+    assert.equal(moved.extra_headers, null, "one provider's headers never go to another");
   });
 
   it("sets and removes the backup without touching the main model", () => {
@@ -75,17 +77,26 @@ describe("modelsBody", () => {
 });
 
 describe("telnyxModelService", () => {
-  it("stores one pasted key under a free name and reuses it for both models", async () => {
+  const telnyx = async (keepsOld: boolean) => {
     mock = await mockTelnyx((request) => {
       if (request.path === "/v2/integration_secrets" && request.method === "GET") return { body: { data: [{ identifier: "pi-telnyx-openrouter" }] } };
       if (request.path === "/v2/integration_secrets") return { body: { data: { id: "s1" } } };
-      if (request.path === "/v2/ai/assistants/assistant-1") return { body: { id: "assistant-1", name: "a" } };
+      if (request.path === "/v2/ai/assistants/assistant-1") return { body: { id: "assistant-1", name: "a", ...(keepsOld ? { model: "zai-org/GLM-5.2" } : (request.body as object)) } };
       return undefined;
     });
-    const service = telnyxModelService(new TelnyxClient({ apiKey: "test-key", baseUrl: mock.baseUrl }), "assistant-1");
+    return telnyxModelService(new TelnyxClient({ apiKey: "test-key", baseUrl: mock.baseUrl }), "assistant-1");
+  };
+
+  it("says so when Telnyx keeps the old model", async () => {
+    const service = await telnyx(true);
+    await assert.rejects(service.save(assistant(), { main: { id: "zai-org/GLM-5.3-Turbo" }, backup: undefined }), /kept the old main model/);
+  });
+
+  it("stores one pasted key under a free name and reuses it for both models", async () => {
+    const service = await telnyx(false);
     const draft: ModelDraft = { main: { id: "x/y", baseUrl: OPENROUTER, newKey: "sk-or-secret" }, backup: { id: "x/z", baseUrl: OPENROUTER, newKey: "sk-or-secret" } };
     await service.save(assistant(), draft);
-    const posts = mock.requests.filter((request) => request.method === "POST");
+    const posts = (mock as MockTelnyx).requests.filter((request) => request.method === "POST");
     assert.deepEqual(posts[0]?.body, { identifier: "pi-telnyx-openrouter-2", type: "bearer", token: "sk-or-secret" });
     assert.equal(posts.length, 2);
     const saved = JSON.stringify(posts[1]?.body);

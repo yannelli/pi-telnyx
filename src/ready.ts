@@ -34,8 +34,23 @@ export async function loadReady(paths: ConfigPaths): Promise<Ready | { error: st
   };
 }
 
-/** Places the call. `withPi` is false for calls that no agent is waiting on, such as the test call. */
-export async function dial(ready: Ready, target: Target, brief: CallBrief, withPi = true): Promise<CallRecord> {
+/** The user stopped pi before the phone rang. */
+export class CallCancelled extends Error {
+  constructor() {
+    super("The call was cancelled before dialing.");
+  }
+}
+
+export interface DialOptions {
+  /** False for calls that no agent is waiting on, such as the test call. */
+  withPi?: boolean;
+  /** Stops the call until the dial is sent, and not after. */
+  signal?: AbortSignal;
+}
+
+/** Places the call. */
+export async function dial(ready: Ready, target: Target, brief: CallBrief, options: DialOptions = {}): Promise<CallRecord> {
+  const { withPi = true, signal } = options;
   const { config, client } = ready;
   // Read for every call, since recording can also be turned on in the Telnyx portal.
   const assistant = await client.getAssistant(config.assistantId);
@@ -52,6 +67,7 @@ export async function dial(ready: Ready, target: Target, brief: CallBrief, withP
     recorded: assistant.recordsCalls,
     canAskPi,
   });
+  if (signal?.aborted) throw new CallCancelled();
   const call = await startCall({
     client,
     assistantId: config.assistantId,

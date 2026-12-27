@@ -20,6 +20,8 @@ const CATALOG: Record<string, unknown[]> = {
     { name: "Cost associated with recording audio during an termination call - amount is per minute", rate: 0.002 },
     { name: "Call Control Features Premium AMD", rate: 0.0065 },
     { name: "Call Control Features Minimax Text-To-Speech - per character", rate: 0.00004 },
+    { name: "Call Control Features Generative Text-To-Speech - per character", rate: 0.000045 },
+    { name: "Call Control Features Neural Text-To-Speech - per character", rate: 0.000024 },
     { name: "Call Control Features Minimax Text-To-Speech AI - per character", rate: 0.00003 },
   ],
   "elastic-sip-outbound": [
@@ -74,6 +76,18 @@ describe("estimateCost", () => {
     const lines = estimateCost(await input({ settings })).lines;
     assert.equal(lines.find((line) => line.label === "Voice")?.amount?.toFixed(4), "0.0150");
     assert.equal(lines.find((line) => line.label === "Recording")?.amount, 0.002);
+  });
+
+  it("prices only the voice families and numbers it knows", async () => {
+    const known = await input();
+    const voice = (id: string) => {
+      const settings = structuredClone(known.settings);
+      settings.voice_settings.voice = id;
+      return estimateCost({ ...known, settings }).lines.find((line) => line.label === "Voice")?.amount?.toFixed(4);
+    };
+    assert.deepEqual(["aws.Polly.Generative.Lucia", "aws.Polly.Joanna-Neural", "aws.Polly.Joanna", "ElevenLabs.x.y"].map(voice), ["0.0225", "0.0120", undefined, undefined]);
+    const network = (to: string) => estimateCost({ ...known, to }).lines.find((line) => line.label === "Phone network")?.amount;
+    assert.deepEqual(["+13125550100", "+14165550100", "+18085550100"].map(network), [0.005, undefined, undefined]);
   });
 
   it("formats small amounts without rounding them to nothing", () => {

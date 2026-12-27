@@ -119,6 +119,8 @@ function choiceBody(choice: ModelChoice, before: AssistantModels): Record<string
   const stored = record(before.external_llm);
   const kept = stored.base_url === choice.baseUrl ? Object.fromEntries(Object.entries(stored).filter(([, value]) => value !== null)) : {};
   delete kept.llm_api_key_ref;
+  // Telnyx keeps headers that are left out, and the next provider must not get them.
+  if (stored.extra_headers && !kept.base_url) kept.extra_headers = null;
   return {
     external_llm: {
       ...kept,

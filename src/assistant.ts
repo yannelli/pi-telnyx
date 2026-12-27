@@ -86,6 +86,11 @@ export function withIncomingScript(assistant: Assistant, options: TemplateOption
   return { ...assistant.dynamicVariables, [INSTRUCTIONS_VARIABLE]: fallbackInstructions(options), [GREETING_VARIABLE]: fallbackGreeting(options) };
 }
 
+/** Whether callers hear whose assistant this is, read from the script on Telnyx. */
+export function saysOwner(assistant: Assistant): boolean {
+  return / an AI assistant for /.test(String(assistant.dynamicVariables[GREETING_VARIABLE] ?? ""));
+}
+
 export function isBriefable(assistant: Assistant): boolean {
   return assistant.instructions.includes(INSTRUCTIONS_TEMPLATE);
 }
