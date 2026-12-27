@@ -11,6 +11,7 @@ import {
   isAllowedBaseUrl,
   loadApiKey,
   loadConfig,
+  parseConfig,
   saveApiKey,
   saveConfig,
   type ConfigPaths,
@@ -33,6 +34,14 @@ describe("config files", () => {
     assert.deepEqual(await loadConfig(configPaths(join(dir, "missing"))), defaultConfig());
   });
 
+  it("keeps both notices on for older configs and requires boolean values", () => {
+    const config = parseConfig({ agentName: "Pi" }, "settings");
+    for (const key of ["discloseAI", "announceRecording"] as const) {
+      assert.equal(config[key], true);
+      assert.throws(() => parseConfig({ [key]: "false" }, "settings"), /must be true or false/);
+    }
+  });
+
   it("round-trips a saved config", async () => {
     const config = {
       ...defaultConfig(),
@@ -42,6 +51,8 @@ describe("config files", () => {
       owner: { name: "Ada", number: "+15551230000" },
       contacts: { Grace: "+15559870000" },
       confirmCalls: "always" as const,
+      discloseAI: false,
+      announceRecording: false,
     };
     await saveConfig(paths, config);
     assert.deepEqual(await loadConfig(paths), config);

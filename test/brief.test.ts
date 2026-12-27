@@ -24,6 +24,13 @@ describe("buildGreeting", () => {
     assert.match(buildInstructions(base), /not recorded, but it is transcribed/);
   });
 
+  it("keeps a natural greeting without either notice or an owner name", () => {
+    assert.equal(
+      buildGreeting({ ...base, ownerName: undefined, calleeIsOwner: false, recorded: true, discloseAI: false, announceRecording: false }),
+      "Hi, this is Pi calling about the Friday release. Do you have a minute?",
+    );
+  });
+
   it("greets the owner by first name", () => {
     assert.equal(
       buildGreeting({ ...base, ownerName: "Ada Lovelace" }),

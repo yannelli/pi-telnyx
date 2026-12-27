@@ -125,7 +125,13 @@ export async function applyPlan(
     }
   };
 
-  const options = { agentName: plan.agentName, ownerName: config.sayOwner ? plan.owner.name : undefined, maxMinutes: config.maxMinutes };
+  const options = {
+    agentName: plan.agentName,
+    ownerName: config.sayOwner ? plan.owner.name : undefined,
+    maxMinutes: config.maxMinutes,
+    discloseAI: config.discloseAI,
+    announceRecording: config.announceRecording,
+  };
   const assistant = await run("agent", async () => {
     let chosen: Assistant;
     if (plan.agent.kind === "create") {

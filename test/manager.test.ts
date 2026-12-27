@@ -177,6 +177,25 @@ describe("Manager screens", () => {
     assert.match(text(manager.render(90)), /pi-telnyx › Recent calls/);
   });
 
+  it("saves the AI disclosure and recording notice independently", async () => {
+    const { manager, saved } = open(configured());
+    try {
+      for (let i = 0; i < 3; i++) manager.handleInput(KEY.down);
+      manager.handleInput(KEY.enter);
+      for (let i = 0; i < 4; i++) manager.handleInput(KEY.down);
+      assert.match(text(manager.render(90)), /▸ AI disclosure\s+on/);
+      manager.handleInput(KEY.left);
+      manager.handleInput(KEY.down);
+      assert.match(text(manager.render(42)), /▸ Recording notice\s+on/);
+      manager.handleInput(KEY.enter);
+      await flush();
+      assert.deepEqual(saved.map((config) => [config.discloseAI, config.announceRecording]), [[false, true], [false, false]]);
+      for (const width of [42, 100]) assert.ok(widest(manager.render(width)) <= width);
+    } finally {
+      manager.dispose();
+    }
+  });
+
   it("changes settings with the arrow keys and saves each change", async () => {
     const { manager, saved } = open(configured());
     for (let index = 0; index < 3; index++) manager.handleInput(KEY.down);

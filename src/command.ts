@@ -3,7 +3,7 @@ import type { CallBrief } from "./brief.ts";
 import { loadApiKey, loadConfig, saveConfig } from "./config.ts";
 import { describeTarget, resolveTarget } from "./phone.ts";
 import { telnyxCostService } from "./cost-service.ts";
-import { telnyxIncomingService } from "./incoming.ts";
+import { syncIncomingGreeting, telnyxIncomingService } from "./incoming.ts";
 import { telnyxModelService } from "./model-service.ts";
 import { dial, explainFailure, loadReady } from "./ready.ts";
 import { summaryLine } from "./report.ts";
@@ -12,7 +12,7 @@ import { telnyxSetupService } from "./setup-core.ts";
 import { runDialogSetup, statusLines, verifyAgent } from "./setup.ts";
 import { forgetCalls, loadStore } from "./store.ts";
 import { TelnyxClient } from "./telnyx.ts";
-import { SCREENS, openManager, type InitialScreen, type ManagerPorts } from "./ui/manager.ts";
+import { SCREENS, openManager, type InitialScreen, type ManagerAction } from "./ui/manager.ts";
 import { openSetupWizard, type WizardResult } from "./ui/wizard.ts";
 import { telnyxVoiceService } from "./voice-service.ts";
 
@@ -25,7 +25,7 @@ const SUBCOMMANDS = [
   { value: "model", label: "model", description: "Main and backup language models" },
   { value: "incoming", label: "incoming", description: "Limits and spam checks for people who call" },
   { value: "cost", label: "cost", description: "Cost per minute and reply time" },
-  { value: "settings", label: "settings", description: "Confirmations, call length, voicemail, asking pi" },
+  { value: "settings", label: "settings", description: "Confirmations, greetings, call length, voicemail, asking pi" },
   { value: "hangup", label: "hangup", description: "Hang up a call in progress" },
   { value: "status", label: "status", description: "Check the setup" },
 ];
@@ -78,7 +78,7 @@ export function telnyxCommand(
   async function manage(ctx: ExtensionCommandContext, initial?: InitialScreen): Promise<void> {
     let screen = initial;
     for (;;) {
-      const action = await openManager(ctx.ui, await ports(), screen);
+      const action = await showManager(ctx, screen);
       screen = undefined;
       if (action.kind === "setup") {
         const result = await setup(ctx);
@@ -100,17 +100,20 @@ export function telnyxCommand(
     }
   }
 
-  async function ports(): Promise<ManagerPorts> {
+  async function showManager(ctx: ExtensionCommandContext, screen?: InitialScreen): Promise<ManagerAction> {
     const [config, apiKey, store] = await Promise.all([loadConfig(paths), loadApiKey(paths), loadStore(paths)]);
     const client = apiKey && config.assistantId ? new TelnyxClient({ apiKey: apiKey.key, baseUrl: config.baseUrl }) : undefined;
     const assistantId = config.assistantId ?? "";
-    return {
+    const { discloseAI, announceRecording } = config;
+    let pendingSave: Promise<void> | undefined;
+    const action = await openManager(ctx.ui, {
       config,
       keySource: apiKey?.source,
       calls: store.calls,
       live: () => runtime.live.list(),
       saveConfig: async (next) => {
-        await saveConfig(paths, next);
+        pendingSave = saveConfig(paths, next);
+        await pendingSave;
         await syncReply(next.askPi);
       },
       clearHistory: async () => {
@@ -121,7 +124,20 @@ export function telnyxCommand(
       models: client && telnyxModelService(client, assistantId),
       incoming: client && telnyxIncomingService(client, config),
       costs: client && telnyxCostService(client, assistantId),
-    };
+    }, screen);
+
+    // Telnyx keeps only ten assistant versions. Combine both switches into one update on close.
+    if (config.discloseAI !== discloseAI || config.announceRecording !== announceRecording) {
+      await pendingSave;
+      if (client) {
+        await syncIncomingGreeting(client, config).catch((error: unknown) => {
+          ctx.ui.notify(`Saved locally. Incoming greeting not updated: ${(error as Error).message}`, "warning");
+        });
+      } else if (assistantId) {
+        ctx.ui.notify("Saved locally. Updating the incoming greeting needs a Telnyx API key.", "warning");
+      }
+    }
+    return action;
   }
 
   async function setup(ctx: ExtensionCommandContext): Promise<WizardResult> {

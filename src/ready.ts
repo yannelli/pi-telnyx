@@ -65,6 +65,8 @@ export async function dial(ready: Ready, target: Target, brief: CallBrief, optio
     calleeIsOwner: target.isOwner,
     maxMinutes: config.maxMinutes,
     recorded: assistant.recordsCalls,
+    discloseAI: config.discloseAI,
+    announceRecording: config.announceRecording,
     canAskPi,
   });
   if (signal?.aborted) throw new CallCancelled();

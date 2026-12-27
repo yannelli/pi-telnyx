@@ -1,4 +1,5 @@
-import { GREETING_VARIABLE, INSTRUCTIONS_VARIABLE } from "./brief.ts";
+import { GREETING_VARIABLE, INSTRUCTIONS_VARIABLE, recordingNotice } from "./brief.ts";
+import type { CallConfig, GreetingSettings } from "./config.ts";
 import type { Assistant } from "./telnyx.ts";
 
 export const ASSISTANT_NAME = "pi-telnyx voice agent";
@@ -16,11 +17,11 @@ const VOICEMAIL_PROMPT =
 const HANGUP_DESCRIPTION =
   "Hang up the call. Use it right after your goodbye, when the person asks to end the call, or when nobody responds.";
 
-export interface TemplateOptions {
+export interface TemplateOptions extends Partial<GreetingSettings> {
   agentName: string;
   /** Set only when callers may hear whose assistant this is. */
   ownerName?: string;
-  /** Inbound callers hear that the call is recorded. */
+  /** Actual recording state on the assistant. */
   recorded?: boolean;
   /** The longest a call may last, for the assistant itself. Telnyx allows 30 minutes when unset. */
   maxMinutes?: number;
@@ -81,6 +82,16 @@ export function templateFields(assistant: Assistant, options: TemplateOptions): 
   };
 }
 
+export function incomingOptions(config: CallConfig, recorded: boolean, sayOwner = config.sayOwner): TemplateOptions {
+  return {
+    agentName: config.agentName,
+    ownerName: sayOwner ? config.owner.name : undefined,
+    discloseAI: config.discloseAI,
+    announceRecording: config.announceRecording,
+    recorded,
+  };
+}
+
 /** The assistant's variables with a fresh script for incoming calls. */
 export function withIncomingScript(assistant: Assistant, options: TemplateOptions): Record<string, unknown> {
   return { ...assistant.dynamicVariables, [INSTRUCTIONS_VARIABLE]: fallbackInstructions(options), [GREETING_VARIABLE]: fallbackGreeting(options) };
@@ -88,7 +99,7 @@ export function withIncomingScript(assistant: Assistant, options: TemplateOption
 
 /** Whether callers hear whose assistant this is, read from the script on Telnyx. */
 export function saysOwner(assistant: Assistant): boolean {
-  return / an AI assistant for /.test(String(assistant.dynamicVariables[GREETING_VARIABLE] ?? ""));
+  return / an (?:AI )?assistant for /.test(String(assistant.dynamicVariables[GREETING_VARIABLE] ?? ""));
 }
 
 export function isBriefable(assistant: Assistant): boolean {
@@ -110,8 +121,8 @@ function fallbackInstructions(options: TemplateOptions): string {
   ].join(" ");
 }
 
-function fallbackGreeting(options: TemplateOptions): string {
+export function fallbackGreeting(options: TemplateOptions): string {
   const owner = options.ownerName ? ` for ${options.ownerName}` : "";
-  const recorded = options.recorded ? " This call is recorded." : "";
-  return `Hi, this is ${options.agentName}, an AI assistant${owner}.${recorded} This line only makes outgoing calls.`;
+  const role = options.discloseAI !== false ? ", an AI assistant" : owner ? ", an assistant" : "";
+  return `Hi, this is ${options.agentName}${role}${owner}.${recordingNotice(options)} This line only makes outgoing calls.`;
 }

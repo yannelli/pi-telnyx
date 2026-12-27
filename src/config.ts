@@ -6,7 +6,12 @@ import { parseE164, type Owner } from "./phone.ts";
 
 export type ConfirmPolicy = "always" | "unlisted" | "never";
 
-export interface CallConfig {
+export interface GreetingSettings {
+  discloseAI: boolean;
+  announceRecording: boolean;
+}
+
+export interface CallConfig extends GreetingSettings {
   assistantId?: string;
   texmlAppId?: string;
   /** Caller ID: a Telnyx number assigned to the assistant's TeXML application. */
@@ -58,6 +63,8 @@ export function defaultConfig(): CallConfig {
     keepHistory: true,
     sayOwner: false,
     askPi: false,
+    discloseAI: true,
+    announceRecording: true,
     baseUrl: DEFAULT_BASE_URL,
   };
 }
@@ -155,7 +162,7 @@ export function parseConfig(raw: unknown, source: string): CallConfig {
   config.maxMinutes = readInteger(raw.maxMinutes, config.maxMinutes, 1, 240) ?? fail("maxMinutes", "a whole number from 1 to 240");
   config.ringSeconds = readInteger(raw.ringSeconds, config.ringSeconds, 5, 120) ?? fail("ringSeconds", "a whole number from 5 to 120");
 
-  for (const field of ["voicemail", "keepHistory", "sayOwner", "askPi"] as const) {
+  for (const field of ["voicemail", "keepHistory", "sayOwner", "askPi", "discloseAI", "announceRecording"] as const) {
     const value = raw[field];
     if (value === undefined) continue;
     if (typeof value !== "boolean") fail(field, "true or false");

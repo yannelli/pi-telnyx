@@ -1,4 +1,5 @@
-import { saysOwner, withIncomingScript } from "./assistant.ts";
+import { fallbackGreeting, hasBriefableGreeting, incomingOptions, saysOwner, withIncomingScript } from "./assistant.ts";
+import { GREETING_VARIABLE } from "./brief.ts";
 import type { CallConfig } from "./config.ts";
 import { segment } from "./http.ts";
 import { list, record, text, unwrap } from "./shapes.ts";
@@ -68,8 +69,7 @@ export function telnyxIncomingService(client: TelnyxClient, config: CallConfig):
         body.telephony_settings = { ...record(withoutNulls(incoming.assistant.settings.telephony_settings)), supports_unauthenticated_web_calls: next.webCalls };
       }
       if (next.sayOwner !== before.sayOwner) {
-        const ownerName = next.sayOwner ? config.owner.name : undefined;
-        body.dynamic_variables = withIncomingScript(incoming.assistant, { agentName: config.agentName, ownerName, recorded: incoming.assistant.recordsCalls });
+        body.dynamic_variables = withIncomingScript(incoming.assistant, incomingOptions(config, incoming.assistant.recordsCalls, next.sayOwner));
       }
       if (Object.keys(body).length > 0) await client.updateAssistant(incoming.assistant.id, body);
       const saved = await load();
@@ -77,6 +77,20 @@ export function telnyxIncomingService(client: TelnyxClient, config: CallConfig):
       return saved;
     },
   };
+}
+
+/** Incoming calls use the stored greeting even when pi isn't running. */
+export async function syncIncomingGreeting(client: TelnyxClient, config: CallConfig): Promise<void> {
+  if (!config.assistantId) return;
+  const assistant = await client.getAssistant(config.assistantId);
+  if (!assistant) throw new Error("The voice agent no longer exists in Telnyx. Run setup again.");
+  if (!hasBriefableGreeting(assistant)) throw new Error("This voice agent uses its own greeting.");
+  const greeting = fallbackGreeting(incomingOptions(config, assistant.recordsCalls, saysOwner(assistant)));
+  if (assistant.dynamicVariables[GREETING_VARIABLE] === greeting) return;
+  const updated = await client.updateAssistant(assistant.id, {
+    dynamic_variables: { ...assistant.dynamicVariables, [GREETING_VARIABLE]: greeting },
+  });
+  if (updated.dynamicVariables[GREETING_VARIABLE] !== greeting) throw new Error("Telnyx did not confirm the new greeting.");
 }
 
 /** Caps how many people can be on the line at once, so a flood of calls cannot run up the bill. */
