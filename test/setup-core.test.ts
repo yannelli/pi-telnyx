@@ -73,7 +73,7 @@ describe("applyPlan", () => {
     const states: string[] = [];
     let readyAgent: Assistant | undefined;
     const client = new TelnyxClient({ apiKey: "KEY-test-1234567890", baseUrl: mock.baseUrl });
-    const saved = await applyPlan(client, paths, plan(), defaultConfig(), {
+    const saved = await applyPlan(client, paths, plan(), { ...defaultConfig(), discloseAI: false }, {
       task: (id, state: TaskState) => states.push(`${id}:${state}`),
       agentReady: (assistant) => {
         readyAgent = assistant;
@@ -84,6 +84,7 @@ describe("applyPlan", () => {
     assert.equal(readyAgent?.id, "assistant-new");
     const created = mock.requests.find((request) => request.path === "/v2/ai/assistants")?.body as Record<string, unknown>;
     assert.equal(created.instructions, "{{call_instructions}}");
+    assert.equal((created.dynamic_variables as Record<string, string>).call_greeting, "Hi, this is Pi. This line only makes outgoing calls.");
     assert.deepEqual(mock.requests.find((request) => request.method === "PATCH")?.body, { connection_id: "app-new" });
 
     assert.equal(saved.assistantId, "assistant-new");

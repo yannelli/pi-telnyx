@@ -11,7 +11,7 @@
 - Commands: `/telnyx` (manager: setup health, live calls, test call, contacts, recent calls, settings), `/telnyx setup` (guided setup), `/telnyx test`, `/telnyx contacts`, `/telnyx history`, `/telnyx voice` (voice with filters, noise cancelling, recording), `/telnyx model` (main and backup model, own provider keys), `/telnyx incoming` (limits and spam checks), `/telnyx cost` (cost per minute, reply time), `/telnyx settings`, `/telnyx hangup`, `/telnyx status`.
 - TUI: a five-step setup wizard, a live-call widget above the editor, a confirm card for unlisted numbers, and tool rows that show the recap and expand to the full transcript. RPC clients get plain dialogs and a status line.
 - Config: `~/.pi/agent/ext/telnyx.json`; API key in `~/.pi/agent/ext/telnyx/keys.json` (mode 0600) or `TELNYX_API_KEY`; recent calls in `~/.pi/agent/ext/telnyx/state.json` (mode 0600).
-- Safety: calls to numbers that are not the user or a saved contact need confirmation by default. The voice agent tells third parties it is an AI assistant.
+- Safety: calls to numbers that are not the user or a saved contact need confirmation by default. In `/telnyx settings`, `discloseAI` and `announceRecording` control the greeting independently. Both default to true. Recording itself is set in `/telnyx voice`.
 - Telnyx APIs used: `POST /v2/texml/ai_calls/{texml_app_id}`, `GET /v2/calls/{call_control_id}`, `POST /v2/calls/{call_control_id}/actions/hangup`, `GET /v2/ai/conversations`, `GET /v2/ai/conversations/{id}/messages`, `GET /v2/ai/conversations/{id}/quality`, `/v2/ai/assistants`, `/v2/phone_numbers`.
 
 ## Docs

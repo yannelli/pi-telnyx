@@ -9,7 +9,7 @@ import { test } from "node:test";
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionToolContext, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import { startClient } from "../../src/native/client.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { configPaths, defaultConfig, saveApiKey, saveConfig } from "../../src/config.ts";
+import { configPaths, defaultConfig, loadConfig, saveApiKey, saveConfig } from "../../src/config.ts";
 import { FakeCall } from "../fake-call.ts";
 import { mockTelnyx, type MockHandler } from "../mock-telnyx.ts";
 
@@ -157,6 +157,14 @@ test("pi-rust release archive", { timeout: 30_000 }, async (t) => {
       }, context);
       assert.ok(updates.length > 0);
       assert.match(JSON.stringify(result.content), /Ship Friday/);
+
+      await saveConfig(paths, {
+        ...await loadConfig(paths), discloseAI: false, announceRecording: false, contacts: { Grace: params.to },
+      });
+      await client.execute("t2", { ...params, to: "Grace" }, undefined, undefined, context);
+      const sent = mock.requests.filter((request) => request.path === "/v2/texml/ai_calls/app").at(-1);
+      const body = sent?.body as { AIAssistantDynamicVariables: { call_greeting: string } };
+      assert.equal(body.AIAssistantDynamicVariables.call_greeting, "Hi Grace, this is Pi calling about the release. Do you have a minute?");
     } finally {
       await client.stop();
     }

@@ -194,7 +194,7 @@ export const VOICE_SETTINGS: readonly VoiceSetting[] = [
     id: "recording",
     group: "Recording",
     label: "Record calls",
-    help: "Telnyx keeps the audio. Everyone but you is told at the start of the call. Some places require their consent.",
+    help: "Telnyx keeps the audio. Change the recording notice in /telnyx settings.",
     path: ["telephony_settings", "recording_settings", "enabled"],
     fallback: true,
     choices: ON_OFF,

@@ -14,7 +14,7 @@ afterEach(async () => {
 });
 
 /** Telnyx with one number. It keeps what a save changes. */
-async function service(options: { greeting?: string; screeningFails?: boolean } = {}) {
+async function service(options: { greeting?: string; screeningFails?: boolean } = {}, config = configured()) {
   const assistant = { id: "assistant-1", name: "pi-telnyx voice agent", dynamic_variables: { office: "9 to 5", call_greeting: options.greeting }, telephony_settings: { user_idle_timeout_secs: 40, fallback_destination: null } };
   const app = { friendly_name: "ai-app", voice_url: "https://api.telnyx.com/x", inbound: { sip_subdomain: "ada", channel_limit: null } };
   const voice = { inbound_call_screening: "disabled" };
@@ -28,8 +28,11 @@ async function service(options: { greeting?: string; screeningFails?: boolean } 
     if (path === "/v2/phone_numbers/n1/voice") return { body: { data: Object.assign(voice, change) } };
     return undefined;
   });
-  const config: CallConfig = { ...defaultConfig(), assistantId: "assistant-1", texmlAppId: "app-1", from: "+13125550100", owner: { name: "Ada", number: "+15551230000" } };
   return telnyxIncomingService(new TelnyxClient({ apiKey: "test-key", baseUrl: mock.baseUrl }), config);
+}
+
+function configured(): CallConfig {
+  return { ...defaultConfig(), assistantId: "assistant-1", texmlAppId: "app-1", from: "+13125550100", owner: { name: "Ada", number: "+15551230000" } };
 }
 
 const changes = () => (mock?.requests ?? []).filter((request) => request.method !== "GET").map((request) => [request.method, request.path, request.body]);
@@ -51,6 +54,14 @@ describe("incoming calls", () => {
   it("reads from Telnyx whether callers hear the name", async () => {
     const incoming = await service({ greeting: "Hi, this is Pi, an AI assistant for Ada. This line only makes outbound calls." });
     assert.equal((await incoming.load()).settings.sayOwner, true);
+  });
+
+  it("can name the owner without restoring either notice", async () => {
+    const incoming = await service({}, { ...configured(), discloseAI: false, announceRecording: false });
+    const loaded = await incoming.load();
+    const saved = await incoming.save(loaded, { ...loaded.settings, sayOwner: true });
+    assert.equal(saved.settings.sayOwner, true);
+    assert.equal(saved.assistant.dynamicVariables.call_greeting, "Hi, this is Pi, an assistant for Ada. This line only makes outgoing calls.");
   });
 
   it("shows what a failed save left behind", async () => {

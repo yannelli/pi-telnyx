@@ -1,4 +1,5 @@
 import { ASK_INSTRUCTIONS, ASK_TOOL } from "./ask-pi.ts";
+import type { GreetingSettings } from "./config.ts";
 
 export interface CallBrief {
   /** Completes "calling about …", for example "the Friday release". */
@@ -10,13 +11,13 @@ export interface CallBrief {
   context?: string;
 }
 
-export interface BriefInput extends CallBrief {
+export interface BriefInput extends CallBrief, Partial<GreetingSettings> {
   agentName: string;
   ownerName?: string;
   calleeName?: string;
   calleeIsOwner: boolean;
   maxMinutes: number;
-  /** Telnyx records the call, so anyone but the owner must be told. */
+  /** Whether Telnyx records audio, independent of what the greeting says. */
   recorded: boolean;
   /** The voice agent has the ask_pi tool on this call. */
   canAskPi?: boolean;
@@ -33,6 +34,10 @@ export function buildVariables(input: BriefInput): Record<string, string> {
   };
 }
 
+export function recordingNotice({ recorded, announceRecording }: { recorded?: boolean; announceRecording?: boolean }): string {
+  return recorded && announceRecording !== false ? " This call is recorded." : "";
+}
+
 export function buildGreeting(input: BriefInput): string {
   const purpose = clean(input.purpose);
   if (input.calleeIsOwner) {
@@ -41,7 +46,8 @@ export function buildGreeting(input: BriefInput): string {
   }
   const hi = greetingName(input.calleeName);
   const forWhom = input.ownerName ? ` for ${input.ownerName}` : "";
-  return `${hi}, this is ${input.agentName}, an AI assistant calling${forWhom} about ${purpose}.${input.recorded ? " This call is recorded." : ""} Do you have a minute?`;
+  const disclosure = input.discloseAI === false ? "" : ", an AI assistant";
+  return `${hi}, this is ${input.agentName}${disclosure} calling${forWhom} about ${purpose}.${recordingNotice(input)} Do you have a minute?`;
 }
 
 export function buildInstructions(input: BriefInput): string {
