@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pi-telnyx: let your coding agent call you</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{URL}}">
+<meta name="theme-color" content="#ece6d8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pi-telnyx">
+<meta property="og:title" content="Let your agent call you">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:image" content="{{URL}}assets/social.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="pi-telnyx: a black telephone receiver cut into thin plates, with a green ripple passing through its handle.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/receiver.webp" as="image">
+<link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">{{JSONLD}}</script>
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar wrap">
+  <a class="bar-home" href="#top">{{MARK}}pi-telnyx</a>
+  <nav aria-label="Page">
+    <a href="#call">A call</a>
+    <a href="#terminal">In the terminal</a>
+    <a href="#questions">Questions</a>
+    <a href="{{REPO}}">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap" id="top">
+    <h1>Let your agent <br>call&nbsp;you.</h1>
+    <div class="hero-copy">
+      <p class="lede">pi-telnyx gives <a href="https://github.com/earendil-works/pi">pi</a>, the coding agent in your terminal, a phone. It gives you the short version, asks its questions, and gets back to work with your answers.</p>
+      <div class="install">
+        <code>{{INSTALL}}</code>
+        <button type="button" data-copy="{{INSTALL}}">Copy</button>
+      </div>
+      <p class="fine">Works in pi and <a href="https://github.com/yannelli/pi-rust">pi-rust</a> with your own Telnyx account.</p>
+    </div>
+    <div class="receiver hero-receiver" data-receiver="loop">
+      <img src="/assets/receiver.webp" width="1200" height="1200" alt="" fetchpriority="high">
+      <canvas width="1200" height="1200" aria-hidden="true"></canvas>
+      <button class="receiver-toggle" type="button" hidden>Pause</button>
+    </div>
+  </section>
+
+  <section class="call" id="call" aria-labelledby="call-title">
+    <div class="wrap call-grid">
+      <div class="call-stage">
+        <h2 id="call-title">Two decisions in 46&nbsp;seconds.</h2>
+        <div class="receiver" data-receiver="call">
+          <img src="/assets/receiver.webp" width="1200" height="1200" alt="" loading="lazy">
+          <canvas width="1200" height="1200" aria-hidden="true"></canvas>
+        </div>
+      </div>
+      <ol class="lines" role="list" aria-label="A sample call">
+{{CALL}}
+      </ol>
+    </div>
+  </section>
+
+  <section class="terminal" id="terminal" aria-labelledby="terminal-title">
+    <div class="wrap">
+      <h2 id="terminal-title">You never leave the terminal.</h2>
+      <div class="screens" data-screens>
+{{SCREENS}}
+      </div>
+    </div>
+  </section>
+
+  <section class="rules wrap" aria-labelledby="rules-title">
+    <h2 id="rules-title">You decide who it calls.</h2>
+    <ul role="list">
+{{RULES}}
+    </ul>
+  </section>
+
+  <section class="questions wrap" id="questions" aria-labelledby="questions-title">
+    <h2 id="questions-title">Questions</h2>
+    <div class="faq">
+{{FAQ}}
+    </div>
+  </section>
+
+  <section class="pickup" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <h2 id="install-title">Pick&nbsp;up.</h2>
+      <div class="pickup-copy">
+        <div class="install">
+          <code>{{INSTALL}}</code>
+          <button type="button" data-copy="{{INSTALL}}">Copy</button>
+        </div>
+        <p>Then type <code>/telnyx</code> in pi. Setup takes five steps and ends with a test call.</p>
+      </div>
+      <img src="/assets/receiver.webp" width="1200" height="1200" alt="" loading="lazy">
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>By <a href="https://ryanyannelli.com/">Ryan Yannelli</a>. MIT licensed.</p>
+  <nav aria-label="Project">
+    <a href="{{REPO}}#readme">README</a>
+    <a href="{{REPO}}/blob/main/SECURITY.md">Security</a>
+    <a href="{{REPO}}/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://developers.telnyx.com/">Telnyx docs</a>
+  </nav>
+</footer>
+<p class="sr" role="status" data-status></p>
+</body>
+</html>

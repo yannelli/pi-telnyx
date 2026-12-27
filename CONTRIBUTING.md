@@ -12,3 +12,15 @@ npm test
 - When you change a Telnyx request, update `docs/telnyx-api.md` with the doc page and the date you read it.
 - Changes to the call script in `src/brief.ts` change every call. Describe the before and after in the pull request.
 - Commit messages use Conventional Commits, such as `feat(call): retry dialing once`.
+
+## Website
+
+The site at [pi-telnyx.ryanyannelli.com](https://pi-telnyx.ryanyannelli.com/) is static and has no dependencies. `site/build.py` holds the copy and writes `site/public/index.html` from `site/index.template.html`. Run it after an edit and commit the result, since CI checks that they match.
+
+```bash
+python3 site/build.py
+python3 -m http.server 4410 --directory site/public   # preview
+cd site && npx wrangler deploy                         # Cloudflare Workers
+```
+
+`brand/render-receiver.py` renders the receiver in Blender. Its header has the commands.

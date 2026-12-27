@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Source of cover.jpg (1920x800) and social.jpg (1280x640, open with #social). The renders come from render-receiver.py. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>pi-telnyx covers</title>
+<style>
+@font-face { font-family: "Instrument Sans"; src: url("../site/public/assets/fonts/instrument-sans.woff2"); font-weight: 400 700; font-stretch: 75% 100%; }
+body { margin: 0; }
+.art { --u: 1px; position: relative; width: 1920px; height: 800px; background: #ece6d8 url("cover.webp") 0 0 / 100% 100%; color: #10150f; font-family: "Instrument Sans"; -webkit-font-smoothing: antialiased; }
+:root:has(#social:target) .art { --u: 0.8px; width: 1280px; height: 640px; background-image: url("social.webp"); }
+.name { position: absolute; left: calc(96 * var(--u)); top: calc(88 * var(--u)); display: flex; align-items: center; gap: calc(20 * var(--u)); margin: 0; font-size: calc(48 * var(--u)); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.name img { height: calc(60 * var(--u)); }
+.line { position: absolute; left: calc(96 * var(--u)); bottom: calc(96 * var(--u)); margin: 0 0 0 -0.04em; font-size: calc(172 * var(--u)); font-weight: 500; font-stretch: 88%; letter-spacing: -0.045em; line-height: 0.92; text-box: trim-both cap alphabetic; }
+</style>
+<div class="art" id="social">
+  <p class="name"><img src="mark.svg" alt="">pi-telnyx</p>
+  <p class="line">Let your<br>agent<br>call you.</p>
+</div>
+</html>

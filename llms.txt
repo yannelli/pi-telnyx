@@ -17,7 +17,7 @@
 - [README](https://github.com/yannelli/pi-telnyx/blob/main/README.md): install, how it works, tool reference, configuration, FAQ
 - [Telnyx API notes](https://github.com/yannelli/pi-telnyx/blob/main/docs/telnyx-api.md): endpoints, request shapes, and how a call is followed without webhooks
 - [Security](https://github.com/yannelli/pi-telnyx/blob/main/SECURITY.md): API key storage and call confirmation
-- [Website](https://yannelli.github.io/pi-telnyx/)
+- [Website](https://pi-telnyx.ryanyannelli.com/)
 
 ## Related
 

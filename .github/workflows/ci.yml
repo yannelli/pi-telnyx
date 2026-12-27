@@ -24,3 +24,13 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: npm test
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the built files match their sources
+        run: |
+          python3 site/build.py
+          git diff --exit-code site/public

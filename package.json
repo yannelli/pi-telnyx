@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "author": "Ryan Yannelli <ryanyannelli@gmail.com>",
-  "homepage": "https://yannelli.github.io/pi-telnyx/",
+  "homepage": "https://pi-telnyx.ryanyannelli.com/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yannelli/pi-telnyx.git"
@@ -40,7 +40,7 @@
     "extensions": [
       "./src/index.ts"
     ],
-    "image": "https://raw.githubusercontent.com/yannelli/pi-telnyx/main/docs/assets/og.png"
+    "image": "https://raw.githubusercontent.com/yannelli/pi-telnyx/main/brand/social.jpg"
   },
   "scripts": {
     "check": "tsc --noEmit",

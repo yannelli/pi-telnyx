@@ -1,21 +1,19 @@
 <p align="center">
-  <a href="https://yannelli.github.io/pi-telnyx/">
-    <img src="docs/assets/banner.svg" width="100%" alt="pi-telnyx: your agent can call you. A voice agent calls you, gives a TLDR, asks its questions, and sends the answers back to the pi coding agent.">
+  <a href="https://pi-telnyx.ryanyannelli.com/">
+    <img src="brand/cover.jpg" width="100%" alt="pi-telnyx: a black telephone receiver cut into thin plates, with a green ripple passing through its handle.">
   </a>
 </p>
 
 <h1 align="center">pi-telnyx: phone calls for pi and pi-rust coding agents</h1>
 
 <p align="center">
-  <b>Your agent can call you.</b> It gives you a spoken TLDR, asks what it needs to know, and gets the transcript back.
+  <b>Let your agent call you.</b> It gives you the short version, asks its questions, and gets back to work with your answers.
 </p>
 
 <p align="center">
-  <a href="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2BE4A7?labelColor=0A0F12"></a>
-  <a href="https://github.com/earendil-works/pi"><img alt="pi package" src="https://img.shields.io/badge/pi-package-E6984F?labelColor=0A0F12"></a>
-  <a href="https://github.com/yannelli/pi-rust"><img alt="Works with pi-rust" src="https://img.shields.io/badge/works%20with-pi--rust-DE5E28?labelColor=0A0F12"></a>
-  <a href="https://developers.telnyx.com/docs/inference/ai-assistants/no-code-voice-assistant"><img alt="Telnyx Voice AI" src="https://img.shields.io/badge/Telnyx-Voice%20AI-2BE4A7?labelColor=0A0F12"></a>
+  <a href="https://pi-telnyx.ryanyannelli.com/">Website</a> ·
+  <a href="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml">CI</a> ·
+  <a href="LICENSE">MIT license</a>
 </p>
 
 <p align="center">
@@ -30,7 +28,7 @@
 pi-telnyx is an extension for the [pi](https://github.com/earendil-works/pi) coding agent and its Rust port [pi-rust](https://github.com/yannelli/pi-rust). It adds a `phone_call` tool that places a real phone call through [Telnyx](https://telnyx.com). The pi agent passes a short TLDR and a few questions. A Telnyx voice agent calls you or a contact, delivers the TLDR, asks the questions one at a time, recaps the answers, and hangs up. pi gets the outcome and the transcript and keeps working.
 
 <p align="center">
-  <img src="docs/assets/demo.svg" width="100%" alt="Terminal demo: the user asks pi to call before merging. pi runs phone_call, the call completes in 2 minutes 14 seconds, and pi schedules the migration based on the two answers.">
+  <img src="docs/assets/result.png" width="820" alt="pi after a call: the phone_call row shows the call completed in 46 seconds with the recap, and pi schedules the migration from the two answers.">
 </p>
 
 ## What it is for
@@ -80,27 +78,27 @@ Call Grace at +15559870000 and ask whether the staging database can be reset ton
 ## In the terminal
 
 <p align="center">
-  <img src="docs/assets/tui-live.svg" width="100%" alt="A live call in pi: the phone_call row shows the call, and a widget above the editor shows the clock, a moving waveform, the last thing the callee said, and that Esc hangs up.">
+  <img src="docs/assets/live.png" width="820" alt="A live call in pi: the phone_call row shows the call, and a widget above the editor shows the clock, the last thing said, and how to hang up.">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/tui-setup.svg" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the three changes setup will make."></td>
-    <td width="50%"><img src="docs/assets/tui-manager.svg" alt="The /telnyx manager: a setup checklist, a live call, and a menu for test calls, contacts, recent calls, and settings."></td>
+    <td width="50%"><img src="docs/assets/setup.png" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the three changes setup will make."></td>
+    <td width="50%"><img src="docs/assets/voice.png" alt="Voice and sound: the voice, speed, noise cancelling, background sound, and recording, with one change not saved yet."></td>
   </tr>
   <tr>
     <td><b>Guided setup.</b> Five steps with progress dots. It shows each step's effect before it applies anything, and a retry after an error never creates a second voice agent.</td>
-    <td><b>One place to manage calls.</b> <code>/telnyx</code> checks the voice agent against Telnyx, shows live calls, and opens contacts, recent calls, and settings.</td>
+    <td><b>Voice and sound.</b> Search the voices, hear one, and pick it. Set noise cancelling, recording, and turn taking on the same screen.</td>
   </tr>
 </table>
 
 - **The call, live, above the editor.** While a call runs, a widget shows the running clock, a moving waveform, and the last thing said. Esc hangs up a call pi waits on. Background calls end with `/telnyx hangup`.
 - **A confirm card, not a yes/no box.** Before pi calls a number outside your contacts, it shows who, why, the TLDR, and each question. Press <kbd>enter</kbd> to call, <kbd>s</kbd> to call and save the number as a contact, or <kbd>esc</kbd> to stop.
 - **Results you can read at a glance.** The tool row shows the outcome, the length, how the call ended, and the recap. <kbd>ctrl</kbd>+<kbd>o</kbd> expands it to the questions and the full transcript.
-- **Voice and sound.** `/telnyx voice` picks the voice, plays a sample of it, and sets its speed, noise cancelling, background sound, recording, and how the voice agent takes turns.
+- **One place to manage calls.** `/telnyx` checks the voice agent against Telnyx, shows live calls, and opens contacts, recent calls, voice and sound, and settings.
 - **Recent calls.** The manager keeps the last 50 calls with their transcripts in an owner-only file. Turn this off in Settings.
 - **Terminal-native.** It uses your pi theme in truecolor or 256 colors, your keybindings, clickable OSC 8 links to the Telnyx portal, and a "waiting for you" program status while a dialog is open.
-- **Reduced motion.** With `PI_REDUCED_MOTION=1`, the waveform and the spinners stand still. The SVG images in this README honor `prefers-reduced-motion`.
+- **Reduced motion.** With `PI_REDUCED_MOTION=1`, the waveform and the spinners stand still.
 - **First run.** The first interactive start after install shows one notice pointing at `/telnyx`.
 - **RPC clients too.** In RPC mode, such as editors that drive pi, setup and confirmations fall back to plain dialogs, and live calls show in the status line.
 
@@ -314,6 +312,8 @@ The tests need Node 22.19 or later, which runs TypeScript directly. They never c
 | `src/setup-core.ts` | Setup plans and the changes they apply, shared by the wizard and the RPC dialogs |
 | `src/ui/` | The TUI: wizard, manager screens, confirm card, live widget, renderers, and the kit they share |
 | `docs/telnyx-api.md` | The Telnyx endpoints used, and the date the docs were read |
+| `site/` | The website at pi-telnyx.ryanyannelli.com |
+| `brand/` | The mark, the cover images, and the Blender script that renders the receiver |
 
 The UI tests drive the real components with key presses and read the rendered text, so a broken screen fails `npm test`.
 
