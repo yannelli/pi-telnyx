@@ -25,4 +25,4 @@ python3 -m http.server 4410 --directory site/public
 
 Check both answers in the sample call, including changing an answer and replaying the call. For a production deploy, run `cd site && npx wrangler deploy` with the Cloudflare account that owns ryanyannelli.com.
 
-The repository cover and social preview are separate from the website. See `brand/render-receiver.py` and `brand/covers.html` for the rendering and export instructions.
+`brand/render-receiver.py` renders the receiver for the website, the repository cover, and the social card. `brand/covers.html` has the export instructions for the last two. The website uses copies of `brand/social.jpg` and `brand/mark.svg`.

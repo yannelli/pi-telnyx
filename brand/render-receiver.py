@@ -1,6 +1,7 @@
-"""Render the artwork for brand/covers.html using Blender 5.3.1's Python module.
+"""Render the artwork for brand/covers.html and the website using Blender 5.3.1's Python module.
 
     python brand/render-receiver.py
+    cd site/public/assets && magick receiver.webp -resize 50% -quality 82 receiver-small.webp
 
 The website and the extension only use the exported images. Blender isn't a build dependency.
 """
@@ -102,7 +103,7 @@ def add_light(scene: bpy.types.Scene, location: tuple, size: tuple, power: float
     scene.collection.objects.link(lamp)
 
 
-def render(name: str, size: tuple[int, int], turn: tuple, lens: float, shift: tuple) -> None:
+def render(path: Path, size: tuple[int, int], turn: tuple, lens: float, shift: tuple, roll: float = 0, quality: int = 96) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -119,7 +120,7 @@ def render(name: str, size: tuple[int, int], turn: tuple, lens: float, shift: tu
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "Standard"
     image = scene.render.image_settings
-    image.file_format, image.color_mode, image.quality = "WEBP", "RGBA", 96
+    image.file_format, image.color_mode, image.quality = "WEBP", "RGBA", quality
 
     root = bpy.data.objects.new("receiver", None)
     scene.collection.objects.link(root)
@@ -132,7 +133,7 @@ def render(name: str, size: tuple[int, int], turn: tuple, lens: float, shift: tu
     camera = bpy.data.cameras.new("camera")
     camera.lens, (camera.shift_x, camera.shift_y) = lens, shift
     scene.camera = bpy.data.objects.new("camera", camera)
-    scene.camera.location, scene.camera.rotation_euler = (0, -12.6, 0), (math.pi / 2, 0, 0)
+    scene.camera.location, scene.camera.rotation_euler = (0, -12.6, 0), (math.pi / 2, math.radians(roll), 0)
     scene.collection.objects.link(scene.camera)
 
     speak(plates, 0.438)
@@ -150,10 +151,14 @@ def render(name: str, size: tuple[int, int], turn: tuple, lens: float, shift: tu
     scene.world = bpy.data.worlds.new("world")
     sky = scene.world.node_tree.nodes["Background"].inputs
     sky[0].default_value, sky[1].default_value = linear("#87aac5"), 0.46
-    scene.render.filepath = str(Path(__file__).with_name(f"{name}.webp"))
+    scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
-    render("social", (1280, 640), (12, -22, 39), 35.5, (-0.249, -0.062))
-    render("cover", (1920, 800), (-6, -18, 38), 67.22, (-0.436, -0.051))
+    brand = Path(__file__).resolve().parent
+    site = brand.parent / "site/public/assets"
+    render(brand / "social.webp", (1280, 640), (12, -22, 39), 35.5, (-0.249, -0.062))
+    render(brand / "cover.webp", (1920, 800), (-6, -18, 38), 67.22, (-0.436, -0.051))
+    render(site / "receiver.webp", (1240, 1160), (-2, -18, 42), 94, (-0.2, -0.02), roll=16, quality=82)
+    render(site / "receiver-end.webp", (800, 440), (-6, 18, -38), 64, (0.27, 0.09), roll=-14, quality=82)
