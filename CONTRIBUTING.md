@@ -26,4 +26,4 @@ python3 -m http.server 4410 --directory site/public
 
 Check both answers in the sample call, including changing an answer and replaying the call. For a production deploy, run `cd site && npx wrangler deploy` with the Cloudflare account that owns ryanyannelli.com.
 
-`brand/render-receiver.py` renders the receiver for the website, the repository cover, and the social card. `brand/covers.html` has the export instructions for the cover and both social cards. The website uses the same mark in its own colors, taken from the pi-rust icon.
+`brand/render-receiver.py` renders the receiver for the website, the repository cover, and the social card. `brand/covers.html` has the export instructions for the cover and both social cards. The covers share the website’s receiver and mark. The terminal screenshots in `docs/assets/` use the dark palette from `site/public/style.css`.

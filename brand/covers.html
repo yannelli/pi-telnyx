@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Capture main at 1× in Chromium for cover.jpg (1920×800). Open #social for social.jpg and, with a dark color scheme, #site for site/public/assets/social.jpg (both 1280×640). -->
+<!-- Capture main at 1× in Chromium with a dark color scheme for cover.jpg (1920×800). Open #social for social.jpg and #site for site/public/assets/social.jpg (both 1280×640). -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -23,19 +23,19 @@
       position: relative;
       width: 1920px;
       height: 800px;
+      color-scheme: dark;
       background:
-        radial-gradient(ellipse 50% 82% at 76% 34%, #124052, transparent 78%),
-        radial-gradient(ellipse 48% 25% at 74% 99%, #153045, transparent),
-        radial-gradient(ellipse 68% 77% at 92% 100%, #020619, transparent),
-        linear-gradient(145deg, #132537, #041425 80%);
-      color: #edf9ff;
+        radial-gradient(ellipse 50% 82% at 76% 34%, #4a2411, transparent 78%),
+        radial-gradient(ellipse 68% 77% at 92% 100%, #080302, transparent),
+        linear-gradient(145deg, #21150e, #110a06 80%);
+      color: #f8eee5;
       font-family: "Instrument Sans", sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
     main::before, main::after { content: ""; position: absolute; }
-    main::before { inset: 0; background: url("cover.webp") center / cover; }
-    main::after { top: 88px; left: 99px; width: 114px; aspect-ratio: 1; background: url("mark.svg") center / contain; filter: brightness(0) invert(1); }
+    main::before { inset: 0; background: url("../site/public/assets/receiver.webp") right bottom / auto 128% no-repeat; }
+    main::after { top: 88px; left: 99px; width: 114px; aspect-ratio: 1; background: url("../site/public/assets/mark.svg") center / contain; }
 
     h1, p {
       position: absolute;
@@ -55,44 +55,30 @@
       display: flex;
       align-items: center;
       gap: 18px;
-      height: 72px;
+      height: 90px;
       padding: 0 30px 0 24px;
       box-sizing: border-box;
-      border: 1.5px solid #9fd0e52e;
+      border: 1.5px solid #ffffff30;
       border-radius: 18px;
-      background: #0a2030d9;
-      font: 500 28px / 1 "Geist Mono";
+      background: #ffffff12;
+      font: 500 40px / 1 "Geist Mono";
       letter-spacing: -0.02em;
-      color: #cfe6f1;
     }
-    span svg { width: 34px; fill: #edf9ff; }
+    span svg { width: 46px; fill: currentColor; }
 
     main:is(:target, :has(:target)) { width: 1280px; height: 640px; }
-    main:is(:target, :has(:target))::before {
-      background:
-        url("social.webp") center / cover,
-        radial-gradient(ellipse 221px 48px at 74% 92%, #00030bf2 3%, #00051378 51%, transparent);
-    }
+    main:is(:target, :has(:target))::before { background-size: auto 108%; }
     main:is(:target, :has(:target))::after { left: 67px; top: 60px; width: 67px; }
     main:is(:target, :has(:target)) h1 { left: 60px; bottom: 205px; font-size: 112px; }
     main:is(:target, :has(:target)) p { display: block; left: 65px; bottom: 139px; font-size: 31px; font-weight: 440; letter-spacing: -0.026em; }
 
-    main:is(:target, :has(:target)) span { left: 67px; bottom: 60px; gap: 11px; height: 44px; padding: 0 18px 0 14px; border-width: 1px; border-radius: 11px; font-size: 17px; }
-    main:is(:target, :has(:target)) span svg { width: 21px; }
+    main:is(:target, :has(:target)) span { left: 67px; bottom: 60px; gap: 11px; height: 52px; padding: 0 18px 0 14px; border-width: 1px; border-radius: 11px; font-size: 22px; }
+    main:is(:target, :has(:target)) span svg { width: 26px; }
 
-    /* The website has its own colors. */
-    main:has(#site:target) {
-      background:
-        radial-gradient(ellipse 50% 82% at 76% 34%, #4a2411, transparent 78%),
-        radial-gradient(ellipse 68% 77% at 92% 100%, #080302, transparent),
-        linear-gradient(145deg, #21150e, #110a06 80%);
-      color: #f8eee5;
-    }
-    main:has(#site:target)::before { background: url("../site/public/assets/receiver.webp") right bottom / auto 108% no-repeat; }
+    /* Only the website card omits the repository link. */
     main:has(#site:target) span { display: none; }
     main:has(#site:target) h1 { bottom: 129px; }
     main:has(#site:target) p { bottom: 63px; }
-    main:has(#site:target)::after { background-image: url("../site/public/assets/mark.svg"); filter: none; }
   </style>
 </head>
 <body>
