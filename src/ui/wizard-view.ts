@@ -78,7 +78,7 @@ export function stepHints(view: WizardView): Hint[] {
     case "apply":
       return view.error ? [["enter", "retry"], ["esc", "back"]] : [];
     case "done":
-      return [["enter", "call me now"], ["esc", "finish"]];
+      return [["enter", "call me now"], ["v", "choose a voice"], ["esc", "finish"]];
   }
 }
 
@@ -156,8 +156,9 @@ function taskLines(view: WizardView, theme: ThemeLike): string[] {
   if (!view.plan) return [];
   return planTasks(view.plan).map((task) => {
     const state = view.tasks.get(task.id) ?? "pending";
-    const mark = state === "done" ? ok(theme) : state === "failed" ? bad(theme) : state === "running" ? spinner(theme, view.tick) : pending(theme);
-    return `  ${mark} ${state === "pending" ? theme.fg("muted", task.label) : task.label}`;
+    const mark = state === "done" ? ok(theme) : state === "failed" ? bad(theme) : state === "running" ? spinner(theme, view.tick) : state === "skipped" ? warn(theme) : pending(theme);
+    const label = state === "skipped" ? `${task.label} ${theme.fg("muted", "· not set, try again under Incoming calls")}` : task.label;
+    return `  ${mark} ${state === "pending" ? theme.fg("muted", label) : label}`;
   });
 }
 

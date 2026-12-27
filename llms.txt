@@ -6,8 +6,9 @@
 - Runtime: upstream pi uses TypeScript. pi-rust automatically downloads and verifies a matching binary once per version and falls back to TypeScript on failure. Set `PI_TELNYX_RUNTIME=ts` to skip the binary.
 - Requirements: pi or pi-rust, a Telnyx account, a Telnyx API key, and one Telnyx phone number.
 - Tool `phone_call` parameters: `to` (`me`, a contact name, or E.164), `purpose`, `tldr`, `questions` (up to 8), `context`, `callee_name`, `background`.
+- Tool `phone_reply` (only with `askPi` on): answers a question the voice agent sends pi during a call. Parameters: `message`, `call_id`.
 - Outcomes: `completed`, `no_response` (usually voicemail), `not_answered`, `hung_up`, `timed_out`.
-- Commands: `/telnyx` (manager: setup health, live calls, test call, contacts, recent calls, settings), `/telnyx setup` (guided setup), `/telnyx test`, `/telnyx contacts`, `/telnyx history`, `/telnyx voice` (voice, noise cancelling, recording), `/telnyx settings`, `/telnyx hangup`, `/telnyx status`.
+- Commands: `/telnyx` (manager: setup health, live calls, test call, contacts, recent calls, settings), `/telnyx setup` (guided setup), `/telnyx test`, `/telnyx contacts`, `/telnyx history`, `/telnyx voice` (voice with filters, noise cancelling, recording), `/telnyx model` (main and backup model, own provider keys), `/telnyx incoming` (limits and spam checks), `/telnyx cost` (cost per minute, reply time), `/telnyx settings`, `/telnyx hangup`, `/telnyx status`.
 - TUI: a five-step setup wizard, a live-call widget above the editor, a confirm card for unlisted numbers, and tool rows that show the recap and expand to the full transcript. RPC clients get plain dialogs and a status line.
 - Config: `~/.pi/agent/ext/telnyx.json`; API key in `~/.pi/agent/ext/telnyx/keys.json` (mode 0600) or `TELNYX_API_KEY`; recent calls in `~/.pi/agent/ext/telnyx/state.json` (mode 0600).
 - Safety: calls to numbers that are not the user or a saved contact need confirmation by default. The voice agent tells third parties it is an AI assistant.

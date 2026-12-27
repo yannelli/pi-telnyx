@@ -10,6 +10,7 @@ import type { ExtensionAPI, ExtensionCommandContext, ExtensionToolContext, Exten
 import { startClient } from "../../src/native/client.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { configPaths, defaultConfig, saveApiKey, saveConfig } from "../../src/config.ts";
+import { FakeCall } from "../fake-call.ts";
 import { mockTelnyx, type MockHandler } from "../mock-telnyx.ts";
 
 const answered: MockHandler = ({ path }) => {
@@ -146,7 +147,7 @@ test("pi-rust release archive", { timeout: 30_000 }, async (t) => {
     const savedKey = process.env.TELNYX_API_KEY;
     delete process.env.TELNYX_API_KEY;
     t.after(() => { if (savedKey !== undefined) process.env.TELNYX_API_KEY = savedKey; });
-    const client = await startClient(join(dir, bin), agentDir, {} as ExtensionAPI, context, t.signal);
+    const client = await startClient(join(dir, bin), agentDir, {} as ExtensionAPI, context, t.signal, async () => assert.fail("Unexpected phone_reply registration"));
     try {
       await client.command("hangup", context);
       assert.deepEqual(notices, ["No calls in progress."]);
@@ -160,5 +161,37 @@ test("pi-rust release archive", { timeout: 30_000 }, async (t) => {
       await client.stop();
     }
     assert.ok(client.closed);
+  });
+
+  await t.test("the binary keeps a live call open for phone_reply", async () => {
+    const call = new FakeCall();
+    const live = await call.serve();
+    const context = { mode: "print", hasUI: false, cwd: dir, ui: {} } as ExtensionToolContext;
+    const registrations: boolean[] = [];
+    try {
+      await saveConfig(paths, {
+        ...defaultConfig(), askPi: true, baseUrl: live.baseUrl, assistantId: "assistant-1", texmlAppId: "app-1",
+        from: "+15551230000", owner: { number: "+15551230001" },
+      });
+      const client = await startClient(join(dir, bin), agentDir, {} as ExtensionAPI, context, t.signal, async (on) => {
+        registrations.push(on);
+      });
+      try {
+        assert.deepEqual(registrations, [true]);
+        call.asks("question", "When do we ship?");
+        const result = await client.execute("c", { ...params, to: "me" }, undefined, undefined, context);
+        assert.equal(result.details.question, "When do we ship?");
+        const reply = client.reply("r", { call_id: "v3:call", message: "Friday." }, undefined, undefined, context);
+        call.messages.push({ role: "user", text: "Perfect.", sent_at: new Date().toISOString() });
+        call.ended = true;
+        assert.match(JSON.stringify((await reply).content), /Perfect/);
+        assert.ok(live.requests.some((r) => r.path.endsWith("/ai_assistant_add_messages") && JSON.stringify(r.body).includes("Friday.")));
+        await client.agentEnd(false, context);
+      } finally {
+        await client.stop();
+      }
+    } finally {
+      await live.close();
+    }
   });
 });

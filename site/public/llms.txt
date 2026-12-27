@@ -8,7 +8,7 @@
 - Requirements: pi or pi-rust, a Telnyx account, a Telnyx API key and a Telnyx phone number to call from.
 - [How it works](https://pi-telnyx.ryanyannelli.com/#how-it-works): no server, webhook or public URL is needed. Background calls let pi work while waiting for the transcript.
 - [Sample call](https://pi-telnyx.ryanyannelli.com/#sample): an illustrative text conversation about a staging deploy, not a real call.
-- [FAQ](https://pi-telnyx.ryanyannelli.com/#faq): get consent before calling others. By default, numbers outside your contacts require confirmation. Telnyx bills for voice minutes and AI Assistant usage.
+- [FAQ](https://pi-telnyx.ryanyannelli.com/#faq): get consent before calling others. By default, numbers outside your contacts require confirmation. Telnyx bills for voice minutes and AI Assistant usage, about $0.07 a minute to a US number with the default settings (December 2026). The voice agent can ask pi questions during a call if the user turns it on. Voices, the main and backup model, and limits for incoming calls are set in the terminal.
 
 ## Reference
 

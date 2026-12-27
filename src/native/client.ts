@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, type Keybinding } from "@earendil-works/pi-tui";
 import type { TelnyxExtension } from "../extension.ts";
+import { REPLY_TOOL } from "../reply-tool.ts";
 import type { Tone } from "../ui/kit.ts";
 import { Peer, RpcError, type Params } from "./rpc.ts";
 import { Surfaces } from "./surfaces.ts";
@@ -12,7 +13,9 @@ type Update = NonNullable<Parameters<Execute>[3]>;
 export interface Client {
   readonly closed: boolean;
   execute: Execute;
+  reply: TelnyxExtension["reply"]["execute"];
   command: Handler;
+  agentEnd(aborted: boolean, ctx: ExtensionContext): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -30,6 +33,7 @@ function snapshot({ mode, hasUI, cwd }: ExtensionContext): Params {
 
 export async function startClient(
   binary: string, agentDir: string, pi: ExtensionAPI, ctx: ExtensionContext, signal: AbortSignal,
+  syncReply: TelnyxExtension["syncReply"],
 ): Promise<Client> {
   signal.throwIfAborted();
   const child = spawn(binary, [], { stdio: "pipe", windowsHide: true });
@@ -57,12 +61,22 @@ export async function startClient(
 
   async function handle(method: string, p: Params, abort: AbortSignal): Promise<unknown> {
     switch (method) {
+      case "register.tool":
+        if (p.name !== REPLY_TOOL) throw new RpcError(-32602, "Unexpected tool");
+        return syncReply(true);
+      case "tools.getActive":
+        return pi.getActiveTools();
+      case "tools.setActive":
+        return syncReply(Array.isArray(p.names) && p.names.includes(REPLY_TOOL));
       case "tool.update":
         return updates.get(String(p.toolCallId))?.(p.partial as Parameters<Update>[0]);
       case "session.sendMessage": {
-        const { customType, content, display, details, triggerTurn } = p;
+        const { customType, content, display, details, triggerTurn, deliverAs } = p;
+        if (deliverAs !== "steer" && deliverAs !== "nextTurn" && deliverAs !== "followUp") {
+          throw new RpcError(-32602, "Unknown delivery mode");
+        }
         return pi.sendMessage({ customType: String(customType), content: String(content), display: display === true, details },
-          { deliverAs: "followUp", triggerTurn: triggerTurn === true });
+          { deliverAs, triggerTurn: triggerTurn === true });
       }
       case "exec":
         return pi.exec(String(p.command), p.args as string[], { signal: abort });
@@ -113,18 +127,25 @@ export async function startClient(
     signal.removeEventListener("abort", abort);
   }
 
-  return {
-    get closed() { return closed; },
-    async execute(toolCallId, params, cancel, update, context) {
+  function execute(name: string) {
+    return async (toolCallId: string, params: Params, cancel: AbortSignal | undefined, update: Update | undefined, context: ExtensionContext) => {
       if (update) updates.set(toolCallId, update);
       try {
         return await peer.request<Awaited<ReturnType<Execute>>>("tool.execute", {
-          toolCallId, params, name: "phone_call", ctx: snapshot(context),
+          toolCallId, params, name, ctx: snapshot(context),
         }, cancel);
       } finally {
         updates.delete(toolCallId);
       }
-    },
+    };
+  }
+
+  return {
+    get closed() { return closed; },
+    execute: execute("phone_call"),
+    reply: execute(REPLY_TOOL),
+    // The child only needs the stop reason, not the session transcript.
+    agentEnd: (aborted, context) => peer.request<void>("event", { name: "agent_end", event: { aborted }, ctx: snapshot(context) }),
     command: (args, context) => peer.request<void>("command.run", { name: "telnyx", args, ctx: snapshot(context) }),
     async stop() {
       if (closed) return;

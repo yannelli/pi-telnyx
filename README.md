@@ -65,7 +65,7 @@ To try it for one session without installing, run `pi -e git:github.com/yannelli
 /telnyx
 ```
 
-The first screen leads with **Set up phone calls**. The guided setup takes about two minutes and walks five steps: connect Telnyx, about you, voice agent, caller ID, and review. It checks your key live, lists your assistants and numbers with what each one is wired to, and changes nothing in Telnyx until you confirm the review. It ends by offering to call you.
+The first screen leads with **Set up phone calls**. The guided setup takes about two minutes and walks five steps: connect Telnyx, about you, voice agent, caller ID, and review. It checks your key live, lists your assistants and numbers with what each one is wired to, and changes nothing in Telnyx until you confirm the review. It ends by offering to call you or let you choose a voice.
 
 **3. Ask pi to call you.**
 
@@ -85,19 +85,28 @@ Call Grace at +15559870000 and ask whether the staging database can be reset ton
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/setup.png" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the three changes setup will make."></td>
+    <td width="50%"><img src="docs/assets/setup.png" alt="Guided setup, review step: who pi calls, the voice agent, the caller ID, and the changes setup will make."></td>
     <td width="50%"><img src="docs/assets/voice.png" alt="Voice and sound: the voice, speed, noise cancelling, background sound, and recording, with one change not saved yet."></td>
   </tr>
   <tr>
     <td><b>Guided setup.</b> Five steps with progress dots. It shows each step's effect before it applies anything, and a retry after an error never creates a second voice agent.</td>
-    <td><b>Voice and sound.</b> Search the voices, hear one, and pick it. Set noise cancelling, recording, and turn taking on the same screen.</td>
+    <td><b>Voice and sound.</b> Filter the voices on your Telnyx account by language, gender, age, and provider, hear one, and pick it. Set noise cancelling, recording, and turn taking on the same screen.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/ask.png" alt="A question during a call: Ada asks how long the deploy will take, pi answers with phone_reply, and the voice agent tells her."></td>
+    <td width="50%"><img src="docs/assets/cost.png" alt="Cost and speed: the voice engine, model, voice API, phone network, noise cancelling, and voicemail check, adding up to about $0.07 a minute."></td>
+  </tr>
+  <tr>
+    <td><b>Ask pi during a call.</b> The voice agent can put a question to pi while the person waits. pi answers in a sentence or two.</td>
+    <td><b>Cost and speed.</b> The price of a minute and of a call with your settings, and how fast the voice agent replies.</td>
   </tr>
 </table>
 
 - **The call, live, above the editor.** While a call runs, a widget shows the running clock, a moving waveform, and the last thing said. Esc hangs up a call pi waits on. Background calls end with `/telnyx hangup`.
 - **A confirm card, not a yes/no box.** Before pi calls a number outside your contacts, it shows who, why, the TLDR, and each question. Press <kbd>enter</kbd> to call, <kbd>s</kbd> to call and save the number as a contact, or <kbd>esc</kbd> to stop.
 - **Results you can read at a glance.** The tool row shows the outcome, the length, how the call ended, and the recap. <kbd>ctrl</kbd>+<kbd>o</kbd> expands it to the questions and the full transcript.
-- **One place to manage calls.** `/telnyx` checks the voice agent against Telnyx, shows live calls, and opens contacts, recent calls, voice and sound, and settings.
+- **One place to manage calls.** `/telnyx` checks the voice agent against Telnyx, shows live calls, and opens contacts, recent calls, voice and sound, the model, incoming calls, cost and speed, and settings.
+- **The cost before you call.** The voice and model screens show the price per minute as you change them, from Telnyx's price list.
 - **Recent calls.** The manager keeps the last 50 calls with their transcripts in an owner-only file. Turn this off in Settings.
 - **Terminal-native.** It uses your pi theme in truecolor or 256 colors, your keybindings, clickable OSC 8 links to the Telnyx portal, and a "waiting for you" program status while a dialog is open.
 - **Reduced motion.** With `PI_REDUCED_MOTION=1`, the waveform and the spinners stand still.
@@ -128,6 +137,7 @@ sequenceDiagram
 - **One voice agent, briefed per call.** The Telnyx AI Assistant's instructions are `{{call_instructions}}` and its greeting is `{{call_greeting}}`. Each call fills both with [dynamic variables](https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables), so one assistant handles every call and every update to the call script ships with the extension.
 - **No webhooks and no public URL.** The extension polls the Telnyx REST API for the call status, the conversation messages, and the [call quality record](https://developers.telnyx.com/docs/inference/ai-insights/call-quality), which Telnyx writes when the call ends. It works behind NAT, on a laptop, and over SSH.
 - **A call script for the phone.** The voice agent confirms it is a good time, gives the TLDR in two or three sentences, asks one question per turn, asks one follow-up when an answer is vague, recaps the answers, and hangs up with its hangup tool. Third parties hear that it is an AI assistant and who it calls for.
+- **Questions during the call.** If you turn it on, the voice agent can ask pi what it does not know while the person waits. See [Ask pi during a call](#ask-pi-during-a-call).
 - **Answers from the recap.** The voice agent reads the answers back before it hangs up, and the person can correct them. pi reads the answers from that recap in the transcript, so the extension makes no extra model call.
 - **Low latency on the line.** Setup uses the Telnyx defaults for voice: `zai-org/GLM-5.3-Flash` to talk and `deepgram/flux` to transcribe, with end-of-turn detection that waits for the person to finish. See [Choosing models](https://developers.telnyx.com/docs/inference/ai-assistants/choosing-models).
 
@@ -153,6 +163,19 @@ The result starts with one of these outcomes, then lists the questions and the t
 | `hung_up` | You or pi stopped the call. Press Esc during a call to hang up. |
 | `timed_out` | The call outlived the time limit plus two minutes. |
 
+## Ask pi during a call
+
+Turn on **Ask pi during calls** in `/telnyx settings`. It is off by default.
+
+1. The person asks something the brief does not cover, such as "how long will the deploy take?"
+2. The voice agent says it is checking and sends the question to pi.
+3. pi gets the question right away, with a note that someone is waiting on the phone. It answers in one or two spoken sentences with the `phone_reply` tool.
+4. The voice agent says the answer, and the call goes on.
+
+pi can start one quick lookup, but is told to say it will follow up when the answer needs more work. If nothing arrives within 25 seconds, the voice agent says it will get back to them. For a background call the question interrupts pi after its current step. Pressing <kbd>esc</kbd> while pi works on an answer hangs up, unless the call runs in the background.
+
+A question from anyone but you reaches pi marked as a question, not an instruction, so a stranger on the phone cannot give pi orders. This needs no public URL: pi reads the question from the live transcript, once a second.
+
 ## Commands
 
 | Command | What it does |
@@ -163,7 +186,10 @@ The result starts with one of these outcomes, then lists the questions and the t
 | `/telnyx contacts` | Add, edit, or delete contacts |
 | `/telnyx history` | Recent calls and their transcripts |
 | `/telnyx voice` | Voice, noise cancelling, recording, and turn taking |
-| `/telnyx settings` | Confirmations, call length, ring time, voicemail, history |
+| `/telnyx model` | The main model and a backup |
+| `/telnyx incoming` | Limits and spam checks for people who call the number |
+| `/telnyx cost` | Cost per minute and per call, and how fast the voice agent replies |
+| `/telnyx settings` | Confirmations, call length, ring time, voicemail, history, asking pi |
 | `/telnyx hangup` | Hangs up a call in progress |
 | `/telnyx status` | Checks the setup. In RPC mode it prints the check as text. |
 
@@ -173,12 +199,44 @@ The result starts with one of these outcomes, then lists the questions and the t
 
 | Group | Settings |
 | --- | --- |
-| Voice | Voice, with search and samples. Speed and expressive speech for Telnyx Ultra. Speed, stability, similarity, style, speaker boost, and key for ElevenLabs. Language boost for MiniMax. |
+| Voice | Voice, with search, samples, and filters for language, gender, age, and provider. Speed and expressive speech for Telnyx Ultra. Speed, stability, similarity, style, speaker boost, and key for ElevenLabs. Language boost for MiniMax. |
 | Sound | Noise cancelling with ai-coustics, Krisp, or DeepFilterNet, its strength, and background sound |
 | Recording | On or off, details to silence, tracks, and file type |
 | Conversation | Interruptions, how long it waits before replying, silence limits, speech-to-text model, language, and words to expect |
 
+The voices come from your Telnyx account each time. Telnyx does not list ages, so the age filter reads them from voice names that say one, such as "Young" or "Elderly".
+
+Noise cancelling starts at 50% on the voice agent that setup creates. Telnyx's own default is 80%, which can clip quiet speech.
+
 **Recording is off** on the voice agent that setup creates. Telnyx turns it on for assistants by default, so an assistant you already had may record. When a call is recorded, the greeting tells everyone but you. Recent calls can then play the recording or delete it from Telnyx. Samples and recordings play through `afplay` on macOS, or `ffplay`, `mpv`, or `mpg123`.
+
+## Model
+
+`/telnyx model` picks the language model that talks, and a backup that takes over when the main model's provider is down.
+
+- **On Telnyx.** The list comes from your account, with prices and Telnyx's own recommendations.
+- **With your own key.** Choose OpenRouter or OpenAI, whose URLs are filled in, or any public URL that speaks the OpenAI chat completions API. Pick a key already stored in Telnyx, or paste a new one. pi stores a new key in Telnyx as an integration secret when you save, and keeps no copy.
+
+Reasoning is off on calls, whatever the model.
+
+## Incoming calls
+
+Your caller ID number can also be called. The voice agent then says that the line only makes outgoing calls, and hangs up. It has no access to pi and does not follow the caller's instructions. `/telnyx incoming` sets the rest:
+
+| Setting | From setup | What it does |
+| --- | --- | --- |
+| Calls at once | 1 | Telnyx turns away more callers than this |
+| Spam calls | not checked | Telnyx can label or turn away likely fraud, for a monthly fee per number |
+| Calls from websites | no | Whether someone who knows the assistant's id can talk to it from a web page |
+| Say your name | no | Whether callers hear whose assistant it is |
+
+Calls end at the length limit in Settings, or after 40 seconds of silence. An assistant you already had keeps its own limits until you change them here.
+
+## Cost and speed
+
+`/telnyx cost` adds up Telnyx's public prices for your settings: the voice engine, the model, the phone network, and extras such as noise cancelling. With the defaults, a call to a US number is about $0.07 a minute. Model use is an estimate from Telnyx's own assumption of 6,000 tokens in and 500 out per minute. Models and voices billed by someone else are named but not counted unless their price is listed.
+
+The reply time is what Telnyx measured on your own calls, from the end of the person's sentence to the start of the answer. Before the first call, press <kbd>t</kbd> to time the model and the voice from your computer.
 
 ## Configuration
 
@@ -216,6 +274,8 @@ Setup and the manager write these files, so you rarely edit them by hand.
 | `ringSeconds` | `30` | How long to ring before giving up, 5 to 120 seconds |
 | `voicemail` | `true` | Detect answering machines and leave a short message |
 | `keepHistory` | `true` | Keep the last 50 calls and transcripts for Recent calls |
+| `askPi` | `false` | The voice agent can ask pi questions during a call |
+| `sayOwner` | `false` | People who call the number hear whose assistant it is |
 | `agentName` | `Pi` | The name the voice agent gives on calls |
 | `contacts` | `{}` | Names pi can call without a number, and without a confirm dialog |
 | `baseUrl` | `https://api.telnyx.com/v2` | Use `https://api-sandbox.telnyx.com/v2` to test against the [Telnyx API sandbox](https://api-sandbox.telnyx.com/) |

@@ -64,7 +64,7 @@ function stable(value: unknown): string {
 
 /**
  * The body for POST /ai/assistants/{id}. A changed section goes back whole, so fields pi-telnyx does not show
- * keep their values however Telnyx merges it. Nulls are dropped: Telnyx returns them for unset fields.
+ * keep their values however Telnyx merges it.
  */
 export function settingsBody(before: AssistantSettings, draft: AssistantSettings): Partial<AssistantSettings> {
   const body: Partial<AssistantSettings> = {};
@@ -74,7 +74,8 @@ export function settingsBody(before: AssistantSettings, draft: AssistantSettings
   return body;
 }
 
-function withoutNulls(value: unknown): unknown {
+/** Telnyx returns null for unset fields and rejects some of them when they come back. */
+export function withoutNulls(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutNulls);
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null).map(([key, item]) => [key, withoutNulls(item)]));

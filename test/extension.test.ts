@@ -69,7 +69,7 @@ it("registers only one copy and does not download on upstream pi", async () => {
   assert.deepEqual(manifest.pi.extensions, ["./src/index.ts"]);
   assert.equal("native" in manifest.pi, false);
   const extension = load();
-  assert.deepEqual(extension.registrations, ["phone_call", "telnyx", "telnyx-call", "session_start", "session_shutdown"]);
+  assert.deepEqual(extension.registrations, ["phone_call", "telnyx", "telnyx-call", "session_start", "agent_end", "session_shutdown"]);
   await extension.start();
   await extension.run();
   await extension.stop();

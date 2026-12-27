@@ -1,5 +1,6 @@
 import { ASSISTANT_NAME, hasBriefableGreeting, isBriefable, templateFields } from "./assistant.ts";
 import { saveApiKey, saveConfig, type ApiKey, type CallConfig, type ConfigPaths } from "./config.ts";
+import { limitIncoming } from "./incoming.ts";
 import { formatNumber } from "./phone.ts";
 import { createVoiceAgent } from "./setup-voice.ts";
 import { TelnyxClient, TelnyxError, type Assistant, type PhoneNumber } from "./telnyx.ts";
@@ -25,8 +26,9 @@ export interface SetupPlan {
   number: PhoneNumber;
 }
 
-export type TaskId = "agent" | "route" | "save";
-export type TaskState = "pending" | "running" | "done" | "failed";
+export type TaskId = "agent" | "protect" | "route" | "save";
+/** A skipped task failed without stopping the setup. */
+export type TaskState = "pending" | "running" | "done" | "failed" | "skipped";
 
 export interface SetupTask {
   id: TaskId;
@@ -67,6 +69,7 @@ export function planTasks(plan: SetupPlan): SetupTask[] {
   const tasks: SetupTask[] = [];
   if (plan.agent.kind === "create") {
     tasks.push({ id: "agent", label: `Create the voice agent "${ASSISTANT_NAME}"` });
+    tasks.push({ id: "protect", label: "Limit incoming calls to one at a time" });
   } else if (readiness(plan.agent.assistant) === "update") {
     tasks.push({
       id: "agent",
@@ -77,9 +80,9 @@ export function planTasks(plan: SetupPlan): SetupTask[] {
     tasks.push({ id: "agent", label: `Use the voice agent "${plan.agent.assistant.name}"` });
   }
 
-  const last = tasks[tasks.length - 1];
-  if (last && plan.agent.kind === "existing" && plan.agent.assistant.recordsCalls) {
-    last.note = [last.note, "It records calls. You can change that later under Voice and sound."].filter(Boolean).join(" ");
+  const [first] = tasks;
+  if (first && plan.agent.kind === "existing" && plan.agent.assistant.recordsCalls) {
+    first.note = [first.note, "It records calls. You can change that later under Voice and sound."].filter(Boolean).join(" ");
   }
 
   const appId = agentAppId(plan.agent);
@@ -122,7 +125,7 @@ export async function applyPlan(
     }
   };
 
-  const options = { agentName: plan.agentName, ownerName: plan.owner.name };
+  const options = { agentName: plan.agentName, ownerName: config.sayOwner ? plan.owner.name : undefined, maxMinutes: config.maxMinutes };
   const assistant = await run("agent", async () => {
     let chosen: Assistant;
     if (plan.agent.kind === "create") {
@@ -142,6 +145,14 @@ export async function applyPlan(
   });
 
   const appId = assistant.texmlAppId as string;
+  if (tasks.has("protect")) {
+    events.task("protect", "running");
+    // Calls work without the limit, so a failure here must not stop the setup. Incoming calls can set it later.
+    await limitIncoming(client, appId, 1).then(
+      () => events.task("protect", "done"),
+      () => events.task("protect", "skipped"),
+    );
+  }
   if (tasks.has("route") && plan.number.connectionId !== appId) {
     await run("route", () => client.assignNumber(plan.number.id, appId));
   } else if (tasks.has("route")) {

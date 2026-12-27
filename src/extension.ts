@@ -1,8 +1,9 @@
 import type { ExtensionAPI, ExtensionContext, MessageRenderer } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { telnyxCommand } from "./command.ts";
-import type { ConfigPaths } from "./config.ts";
+import { loadConfig, type ConfigPaths } from "./config.ts";
 import { loadReady } from "./ready.ts";
+import { phoneReplyTool, replySwitch, type ReplyHost } from "./reply-tool.ts";
 import { Runtime } from "./runtime.ts";
 import { loadStore, markWelcomed } from "./store.ts";
 import { phoneCallTool } from "./tool.ts";
@@ -10,8 +11,10 @@ import { resultText, type PhoneCallDetails } from "./ui/render.ts";
 
 export type TelnyxExtension = ReturnType<typeof createTelnyx>;
 
-export function createTelnyx(pi: Pick<ExtensionAPI, "exec" | "sendMessage">, paths: ConfigPaths) {
+export function createTelnyx(pi: Pick<ExtensionAPI, "exec" | "sendMessage"> & ReplyHost, paths: ConfigPaths) {
   const runtime = new Runtime(paths);
+  const reply = phoneReplyTool(runtime);
+  const syncReply = replySwitch(pi, reply);
 
   // Background calls report back as a custom message; this draws it like the tool's own result.
   const renderMessage: MessageRenderer = (message, options, theme) => {
@@ -24,6 +27,11 @@ export function createTelnyx(pi: Pick<ExtensionAPI, "exec" | "sendMessage">, pat
 
   async function start(ctx: ExtensionContext): Promise<void> {
     runtime.attach(ctx);
+    try {
+      await syncReply((await loadConfig(paths)).askPi);
+    } catch (error) {
+      runtime.notify(`pi-telnyx: ${(error as Error).message}`, "warning");
+    }
     await welcome(runtime, ctx);
   }
 
@@ -36,7 +44,10 @@ export function createTelnyx(pi: Pick<ExtensionAPI, "exec" | "sendMessage">, pat
     runtime.detach();
   }
 
-  return { tool: phoneCallTool(pi, runtime), command: telnyxCommand(pi, runtime), renderMessage, start, shutdown };
+  return {
+    tool: phoneCallTool(pi, runtime), reply, syncReply, command: telnyxCommand(pi, runtime, syncReply),
+    renderMessage, start, shutdown, releaseLines: (aborted: boolean) => runtime.releaseLines(aborted),
+  };
 }
 
 /** One notice on the first interactive start before setup, pointing at /telnyx. */

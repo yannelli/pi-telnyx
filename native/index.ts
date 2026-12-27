@@ -15,6 +15,9 @@ function initialize(params: Params) {
   }
   const paths = configPaths(typeof params.agentDir === "string" ? params.agentDir : undefined);
   extension = createTelnyx({
+    registerReply: (reply) => request<void>("register.tool", { ...reply, renderCall: true, renderResult: true }),
+    getActiveTools: () => request<string[]>("tools.getActive", {}),
+    setActiveTools: (names) => request<void>("tools.setActive", { names }),
     exec: (command, args, { signal, ...options } = {}) => request<ExecResult>("exec", { command, args, ...options }, signal),
     sendMessage: (message, options) => notify("session.sendMessage", { ...message, ...options }),
   }, paths);
@@ -26,7 +29,7 @@ function initialize(params: Params) {
     tools: [{ ...tool, renderCall: true, renderResult: true }],
     commands: [{ name: command.name, description: command.description, completions: true }],
     messageRenderers: [MESSAGE_TYPE],
-    events: ["session_start", "session_shutdown", ...(features.includes("theme_changed") ? ["theme_changed"] : [])],
+    events: ["session_start", "session_shutdown", "agent_end", ...(features.includes("theme_changed") ? ["theme_changed"] : [])],
   };
 }
 
@@ -40,7 +43,7 @@ function context(params: Params): ExtensionCommandContext & ExtensionToolContext
 serve(async (method, p, signal) => {
   if (method === "initialize") return initialize(p);
   if (!extension) throw new RpcError(-32600, "Expected initialize");
-  const { command, tool, renderMessage } = extension;
+  const { command, tool, reply, renderMessage } = extension;
 
   switch (method) {
     case "initialized":
@@ -52,6 +55,11 @@ serve(async (method, p, signal) => {
         if (ctx.mode === "tui" && supportsTheme) await configureUI();
         await extension.start(ctx);
       }
+      if (p.name === "agent_end") {
+        const event = p.event as { aborted?: boolean; messages?: { role: string; stopReason?: string }[] };
+        const last = event.messages?.at(-1);
+        extension.releaseLines(event.aborted ?? (last?.role === "assistant" && last.stopReason === "aborted"));
+      }
       if (p.name === "session_shutdown") extension.shutdown(ctx);
       return {};
     }
@@ -62,12 +70,21 @@ serve(async (method, p, signal) => {
       return command.handler(String(p.args ?? ""), context(p));
     case "tool.execute": {
       const { name, toolCallId, params } = p;
-      if (name !== tool.name || typeof toolCallId !== "string" || !Check(tool.parameters, params)) {
+      if (typeof toolCallId !== "string") throw new RpcError(-32602, "Missing tool call ID");
+      if (name === reply.name && Check(reply.parameters, params)) {
+        return reply.execute(toolCallId, params, signal, (partial) => notify("tool.update", { toolCallId, partial }), context(p));
+      }
+      if (name !== tool.name || !Check(tool.parameters, params)) {
         throw new RpcError(-32602, "Invalid phone_call request");
       }
       return tool.execute(toolCallId, params, signal, (partial) => notify("tool.update", { toolCallId, partial }), context(p));
     }
     case "render.toolCall": {
+      if (p.toolName === reply.name) {
+        type Reply = Parameters<typeof reply.renderCall>;
+        const row = reply.renderCall(p.args as Reply[0], theme, p.context as Reply[2]);
+        return { lines: row.render(Number(p.width)) };
+      }
       type Call = Parameters<typeof tool.renderCall>;
       const row = tool.renderCall(p.args as Call[0], theme, p.context as Call[2]);
       return { lines: row.render(Number(p.width)) };

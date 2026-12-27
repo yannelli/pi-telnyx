@@ -73,6 +73,9 @@ export function assistant(overrides: Partial<Assistant> = {}): Assistant {
       transcription: { model: "deepgram/flux", language: "en" },
       interruption_settings: {},
     },
+    models: { model: "zai-org/GLM-5.3-Flash" },
+    versionId: "version-1",
+    toolNames: [],
     ...overrides,
   };
 }

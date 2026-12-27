@@ -13,6 +13,8 @@ export interface PhoneCallDetails {
   elapsedSecs?: number;
   declined?: boolean;
   background?: boolean;
+  /** What the person on the line is asking pi. */
+  question?: string;
   /** The contact name saved from the confirm card, or why saving failed. */
   savedContact?: string;
 }
@@ -72,6 +74,9 @@ export function resultText(theme: ThemeLike, details: PhoneCallDetails, expanded
   if (details.declined) return theme.fg("muted", "Not called. You declined.");
   const record = details.record;
   if (!record) return "";
+  if (details.question) {
+    return `${theme.fg("success", "● Live")} ${theme.bold(record.toName ?? formatNumber(record.to))} ${theme.fg("muted", "asks")} ${theme.italic(`"${singleLine(details.question)}"`)}`;
+  }
   if (details.background && !record.outcome) {
     return `${theme.fg("accent", "↗")} Calling ${theme.bold(record.toName ?? formatNumber(record.to))} in the background. ${theme.fg("muted", "The transcript arrives as a message.")}`;
   }

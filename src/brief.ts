@@ -1,3 +1,5 @@
+import { ASK_INSTRUCTIONS, ASK_TOOL } from "./ask-pi.ts";
+
 export interface CallBrief {
   /** Completes "calling about …", for example "the Friday release". */
   purpose: string;
@@ -16,6 +18,8 @@ export interface BriefInput extends CallBrief {
   maxMinutes: number;
   /** Telnyx records the call, so anyone but the owner must be told. */
   recorded: boolean;
+  /** The voice agent has the ask_pi tool on this call. */
+  canAskPi?: boolean;
 }
 
 /** The stored assistant's instructions and greeting are exactly these two variables. */
@@ -64,13 +68,14 @@ export function buildInstructions(input: BriefInput): string {
   if (context) {
     sections.push(`# Background\nUse this only to answer their questions. Do not read it out.\n${context}`);
   }
+  if (input.canAskPi) sections.push(ASK_INSTRUCTIONS);
   sections.push(
     [
       "# How to run the call",
       "1. Your greeting already asked if now is a good time. If it is not, ask when to call back, thank them, and end the call.",
       "2. Give the TLDR in your own words, in two or three short sentences. Then pause for a reaction.",
       "3. Ask the questions in order, one per turn, and wait for the full answer. If an answer is vague, ask one short follow-up, then move on. If they don't know, say that's fine and move on.",
-      `4. If they ask you something, answer briefly from the TLDR and background. If the answer isn't there, say you'll pass the question to ${owner}. Never guess${input.calleeIsOwner ? "" : `, and never agree to anything for ${owner} that the background does not allow`}.`,
+      `4. If they ask you something, answer briefly from the TLDR and background. If the answer isn't there, ${input.canAskPi ? `use the ${ASK_TOOL} tool as described below` : `say you'll pass the question to ${owner}`}. Never guess${input.calleeIsOwner ? "" : `, and never agree to anything for ${owner} that the background does not allow`}.`,
       "5. When the questions are done, recap each answer in a few words and ask if you got it right. Fix anything they correct. Include any new instructions or information they gave.",
       `6. Ask if there's anything else they want passed on${input.calleeIsOwner ? "" : ` to ${owner}`}. Then thank them once, say goodbye, and hang up.`,
     ].join("\n"),

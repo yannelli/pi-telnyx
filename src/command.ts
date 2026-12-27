@@ -2,6 +2,9 @@ import type { ExtensionAPI, ExtensionCommandContext, RegisteredCommand } from "@
 import type { CallBrief } from "./brief.ts";
 import { loadApiKey, loadConfig, saveConfig } from "./config.ts";
 import { describeTarget, resolveTarget } from "./phone.ts";
+import { telnyxCostService } from "./cost-service.ts";
+import { telnyxIncomingService } from "./incoming.ts";
+import { telnyxModelService } from "./model-service.ts";
 import { dial, explainFailure, loadReady } from "./ready.ts";
 import { summaryLine } from "./report.ts";
 import { lostTrack, type Runtime } from "./runtime.ts";
@@ -9,7 +12,7 @@ import { telnyxSetupService } from "./setup-core.ts";
 import { runDialogSetup, statusLines, verifyAgent } from "./setup.ts";
 import { forgetCalls, loadStore } from "./store.ts";
 import { TelnyxClient } from "./telnyx.ts";
-import { openManager, type InitialScreen, type ManagerPorts } from "./ui/manager.ts";
+import { SCREENS, openManager, type InitialScreen, type ManagerPorts } from "./ui/manager.ts";
 import { openSetupWizard, type WizardResult } from "./ui/wizard.ts";
 import { telnyxVoiceService } from "./voice-service.ts";
 
@@ -19,12 +22,17 @@ const SUBCOMMANDS = [
   { value: "contacts", label: "contacts", description: "Add, edit, or delete contacts" },
   { value: "history", label: "history", description: "Recent calls and their transcripts" },
   { value: "voice", label: "voice", description: "Voice, noise cancelling, and recording" },
-  { value: "settings", label: "settings", description: "Confirmations, call length, voicemail" },
+  { value: "model", label: "model", description: "Main and backup language models" },
+  { value: "incoming", label: "incoming", description: "Limits and spam checks for people who call" },
+  { value: "cost", label: "cost", description: "Cost per minute and reply time" },
+  { value: "settings", label: "settings", description: "Confirmations, call length, voicemail, asking pi" },
   { value: "hangup", label: "hangup", description: "Hang up a call in progress" },
   { value: "status", label: "status", description: "Check the setup" },
 ];
 
-export function telnyxCommand(pi: Pick<ExtensionAPI, "exec">, runtime: Runtime): Omit<RegisteredCommand, "sourceInfo"> {
+export function telnyxCommand(
+  pi: Pick<ExtensionAPI, "exec">, runtime: Runtime, syncReply: (on: boolean) => Promise<void>,
+): Omit<RegisteredCommand, "sourceInfo"> {
   const paths = runtime.paths;
 
   return {
@@ -57,11 +65,12 @@ export function telnyxCommand(pi: Pick<ExtensionAPI, "exec">, runtime: Runtime):
       return;
     }
     if (subcommand === "setup") {
-      await setup(ctx);
-      return;
+      const result = await setup(ctx);
+      return result.chooseVoice ? manage(ctx, "voice") : undefined;
     }
     if (subcommand === "" || subcommand === "status") return manage(ctx);
-    if (subcommand === "contacts" || subcommand === "history" || subcommand === "voice" || subcommand === "settings") return manage(ctx, subcommand);
+    const screen = SCREENS.find((id) => id === subcommand);
+    if (screen) return manage(ctx, screen);
     ctx.ui.notify(`Unknown subcommand "${subcommand}". Run /telnyx, or use ${SUBCOMMANDS.map((item) => item.value).join(", ")}.`, "warning");
   }
 
@@ -74,6 +83,7 @@ export function telnyxCommand(pi: Pick<ExtensionAPI, "exec">, runtime: Runtime):
       if (action.kind === "setup") {
         const result = await setup(ctx);
         if (result.testCall) return;
+        if (result.chooseVoice) screen = "voice";
         continue;
       }
       if (action.kind === "test") return testCall(ctx);
@@ -92,20 +102,25 @@ export function telnyxCommand(pi: Pick<ExtensionAPI, "exec">, runtime: Runtime):
 
   async function ports(): Promise<ManagerPorts> {
     const [config, apiKey, store] = await Promise.all([loadConfig(paths), loadApiKey(paths), loadStore(paths)]);
+    const client = apiKey && config.assistantId ? new TelnyxClient({ apiKey: apiKey.key, baseUrl: config.baseUrl }) : undefined;
+    const assistantId = config.assistantId ?? "";
     return {
       config,
       keySource: apiKey?.source,
       calls: store.calls,
       live: () => runtime.live.list(),
-      saveConfig: (next) => saveConfig(paths, next),
+      saveConfig: async (next) => {
+        await saveConfig(paths, next);
+        await syncReply(next.askPi);
+      },
       clearHistory: async () => {
         await forgetCalls(paths);
       },
       verify: () => verifyAgent(config, apiKey),
-      voice:
-        apiKey && config.assistantId
-          ? telnyxVoiceService(new TelnyxClient({ apiKey: apiKey.key, baseUrl: config.baseUrl }), config, pi.exec.bind(pi))
-          : undefined,
+      voice: client && telnyxVoiceService(client, config, pi.exec.bind(pi)),
+      models: client && telnyxModelService(client, assistantId),
+      incoming: client && telnyxIncomingService(client, config),
+      costs: client && telnyxCostService(client, assistantId),
     };
   }
 
@@ -118,7 +133,7 @@ export function telnyxCommand(pi: Pick<ExtensionAPI, "exec">, runtime: Runtime):
       service: telnyxSetupService(paths, config.baseUrl),
     });
     if (result.testCall) await testCall(ctx);
-    else if (result.config) ctx.ui.notify("Phone calls are ready. Ask pi to call you, or run /telnyx test.", "info");
+    else if (result.config && !result.chooseVoice) ctx.ui.notify("Phone calls are ready. Ask pi to call you, or run /telnyx test.", "info");
     return result;
   }
 
@@ -133,13 +148,18 @@ export function telnyxCommand(pi: Pick<ExtensionAPI, "exec">, runtime: Runtime):
       tldr: "This is a test call from the pi-telnyx extension. If you can hear me, calls from pi work.",
       questions: ["Can you hear me clearly?"],
     };
-    const record = await dial(ready, target, brief).catch((error: unknown) => {
+    const record = await dial(ready, target, brief, { withPi: false }).catch((error: unknown) => {
       throw new Error(explainFailure(error, "placing the test call"));
     });
     ctx.ui.notify(`Calling ${describeTarget(target)}. Pick up to meet ${ready.config.agentName}.`, "info");
-    runtime.followInBackground(record, ready, brief.purpose, {
-      done: (finished) => runtime.notify(summaryLine(finished), finished.outcome === "completed" ? "info" : "warning"),
-      failed: (error) => runtime.notify(lostTrack(error, record), "error"),
+    runtime.openLine(record, ready, {
+      purpose: brief.purpose,
+      toOwner: true,
+      background: true,
+      deliver: (event) => {
+        if (event.kind === "finished") runtime.notify(summaryLine(event.record), event.record.outcome === "completed" ? "info" : "warning");
+        else if (event.kind === "failed") runtime.notify(lostTrack(event.error, record), "error");
+      },
     });
   }
 

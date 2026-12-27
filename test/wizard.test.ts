@@ -91,7 +91,7 @@ describe("SetupWizard", () => {
     const review = text(wizard.render(80));
     assert.match(review, /You\s+Ada · \+1 555-123-0000/);
     assert.match(review, /1\. Create the voice agent "pi-telnyx voice agent"/);
-    assert.match(review, /2\. Route \+1 312-555-0100 to the voice agent/);
+    assert.match(review, /2\. Limit incoming calls to one at a time[\s\S]*3\. Route \+1 312-555-0100 to the voice agent/);
     assert.match(review, /It now goes to Main IVR/);
 
     wizard.handleInput(KEY.enter);
@@ -178,7 +178,7 @@ describe("SetupWizard", () => {
   it("closes from the welcome screen without saving", () => {
     const { wizard, results } = start();
     wizard.handleInput(KEY.escape);
-    assert.deepEqual(results, [{ config: undefined, testCall: false }]);
+    assert.deepEqual(results, [{ config: undefined, testCall: false, chooseVoice: false }]);
   });
 
   it("points at the missing field instead of moving on", async () => {

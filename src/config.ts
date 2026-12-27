@@ -22,6 +22,10 @@ export interface CallConfig {
   voicemail: boolean;
   /** Keep recent calls and their transcripts in the state file for /telnyx. */
   keepHistory: boolean;
+  /** People who call the number hear whose assistant it is. */
+  sayOwner: boolean;
+  /** The voice agent can ask pi questions during a call. */
+  askPi: boolean;
   baseUrl: string;
 }
 
@@ -52,6 +56,8 @@ export function defaultConfig(): CallConfig {
     ringSeconds: 30,
     voicemail: true,
     keepHistory: true,
+    sayOwner: false,
+    askPi: false,
     baseUrl: DEFAULT_BASE_URL,
   };
 }
@@ -149,7 +155,7 @@ export function parseConfig(raw: unknown, source: string): CallConfig {
   config.maxMinutes = readInteger(raw.maxMinutes, config.maxMinutes, 1, 240) ?? fail("maxMinutes", "a whole number from 1 to 240");
   config.ringSeconds = readInteger(raw.ringSeconds, config.ringSeconds, 5, 120) ?? fail("ringSeconds", "a whole number from 5 to 120");
 
-  for (const field of ["voicemail", "keepHistory"] as const) {
+  for (const field of ["voicemail", "keepHistory", "sayOwner", "askPi"] as const) {
     const value = raw[field];
     if (value === undefined) continue;
     if (typeof value !== "boolean") fail(field, "true or false");

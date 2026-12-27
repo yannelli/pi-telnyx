@@ -13,7 +13,16 @@ interface Host {
 export default function telnyx(pi: ExtensionAPI, runtime: Host = host): void {
   const rust = runtime.PI_RUST_VERSION;
   const dir = rust ? runtime.getAgentDir() : agentDir();
-  const local = createTelnyx(pi, configPaths(dir));
+  const local = createTelnyx({
+    exec: pi.exec.bind(pi),
+    sendMessage: (message, options) => pi.sendMessage(message, options),
+    getActiveTools: () => pi.getActiveTools(),
+    setActiveTools: (names) => pi.setActiveTools(names),
+    registerReply: (reply) => pi.registerTool({
+      ...reply,
+      execute: (...args) => (select()?.reply ?? reply.execute)(...args),
+    }),
+  }, configPaths(dir));
   const { name, ...command } = local.command;
   const session = new AbortController();
   let client: Client | undefined;
@@ -42,6 +51,12 @@ export default function telnyx(pi: ExtensionAPI, runtime: Host = host): void {
       preparing = prepare(ctx).catch(reportFallback);
     }
   });
+  pi.on("agent_end", async (event, ctx) => {
+    const last = event.messages.at(-1);
+    const aborted = last?.role === "assistant" && last.stopReason === "aborted";
+    if (client && !client.closed) await client.agentEnd(aborted, ctx);
+    else local.releaseLines(aborted);
+  });
   pi.on("session_shutdown", async (_event, ctx) => {
     session.abort();
     await preparing;
@@ -57,7 +72,7 @@ export default function telnyx(pi: ExtensionAPI, runtime: Host = host): void {
     const { startClient } = await import("./native/client.ts");
     let ready: Client;
     try {
-      ready = await startClient(binary, dir, pi, ctx, session.signal);
+      ready = await startClient(binary, dir, pi, ctx, session.signal, local.syncReply);
     } catch (error) {
       if (!session.signal.aborted) await markFailed(binary, error);
       throw error;

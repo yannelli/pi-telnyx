@@ -1,6 +1,7 @@
 // Loaded in the head so a saved choice applies before the first paint.
 {
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  let relight;
   let choice = null;
   try {
     choice = localStorage.getItem("theme");
@@ -16,6 +17,7 @@
     for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
       meta.content = isDark() ? "#21150e" : "#fdf8f2";
     }
+    relight?.(isDark());
     const button = document.querySelector(".theme");
     if (!button) return;
     const next = isDark() ? "light" : "dark";
@@ -34,6 +36,29 @@
       // Same as above.
     }
     show();
+  }
+
+  // Reserve the first paint for the assembly only if motion is possible.
+  // A missing or stalled module must never leave an empty space.
+  const root = document.documentElement;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  if (document.currentScript.hasAttribute("data-receiver") && window.WebGL2RenderingContext
+      && !reduced.matches && !navigator.connection?.saveData) {
+    root.dataset.receiver = "pending";
+    const fallback = () => {
+      if (root.dataset.receiver === "pending") delete root.dataset.receiver;
+    };
+    setTimeout(fallback, 1500);
+    import("./receiver.js").then(({ start }) => {
+      const ready = () => {
+        if (root.dataset.receiver === "pending") relight = start(isDark(), reduced);
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready);
+      else ready();
+    }).catch(error => {
+      fallback();
+      console.warn("Using the receiver image:", error);
+    });
   }
 
   show();

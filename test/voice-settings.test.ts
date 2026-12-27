@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AssistantSettings } from "../src/telnyx.ts";
 import { settingsBody, valueOf, write, type VoiceSetting } from "../src/voice-draft.ts";
-import { VOICE_SETTINGS, changed, describeValue, summarize } from "../src/voice-settings.ts";
+import { VOICE_SETTINGS, changed, describeValue, summarize, voiceName } from "../src/voice-settings.ts";
 import { assistant } from "./ui-helpers.ts";
 
 const before = assistant().settings;
@@ -25,6 +25,7 @@ describe("voice settings", () => {
     const listed = draftOf();
     write(listed, setting("voice"), "Telnyx.Ultra.db6b0ed5-d5d3-463d-ae85-518a07d3c2b4");
     assert.equal(describeValue(listed, setting("voice")), "Telnyx Ultra voice");
+    assert.equal(voiceName("minimax.speech-2.8-turbo.Goldie"), "Goldie · minimax speech-2.8-turbo");
   });
 
   it("offers only what the voice, engine, and recording support", () => {

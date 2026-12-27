@@ -55,7 +55,7 @@ describe("Runtime", () => {
     const finished = await runtime.follow(record("hung"), ready, {
       purpose: "the release",
       background: true,
-      hangUpOnAbort: false,
+      hangUpOnAbort: () => false,
       onProgress: () => {
         hangup ??= runtime.hangup("hung");
       },
@@ -69,7 +69,7 @@ describe("Runtime", () => {
 
   it("reports a call that ended on its own as completed", async () => {
     const runtime = new Runtime(paths);
-    const finished = await runtime.follow(record("normal"), await endedCall("normal"), { purpose: "the release", background: true, hangUpOnAbort: false });
+    const finished = await runtime.follow(record("normal"), await endedCall("normal"), { purpose: "the release", background: true, hangUpOnAbort: () => false });
     assert.equal(finished.outcome, "completed");
   });
 });
