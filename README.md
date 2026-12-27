@@ -49,7 +49,23 @@ pi-telnyx is an extension for the [pi](https://github.com/earendil-works/pi) cod
 
 You need a [Telnyx account](https://telnyx.com/sign-up), an [API key](https://portal.telnyx.com/#/app/api-keys), and one [Telnyx phone number](https://portal.telnyx.com/#/app/numbers/search-numbers) to call from.
 
-**1. Install.** The same command works in pi and pi-rust:
+**1. Install one version.** For **pi-rust**, use the [release archive](https://github.com/yannelli/pi-telnyx/releases/latest) for your machine. It runs as a standalone executable without Node.js or Bun installed. For example, on Apple silicon:
+
+```sh
+pi install https://github.com/yannelli/pi-telnyx/releases/latest/download/pi-telnyx-darwin-arm64.tar.gz
+```
+
+Use the same URL with the filename for your OS and CPU:
+
+| OS | ARM64 | x64 |
+| --- | --- | --- |
+| macOS | `pi-telnyx-darwin-arm64.tar.gz` | `pi-telnyx-darwin-x64.tar.gz` |
+| Linux (glibc) | `pi-telnyx-linux-arm64.tar.gz` | `pi-telnyx-linux-x64.tar.gz` |
+| Windows | `pi-telnyx-win32-arm64.tar.gz` | `pi-telnyx-win32-x64.tar.gz` |
+
+If you already installed from Git, run `pi remove git:github.com/yannelli/pi-telnyx` before installing the archive. Both versions use the same settings, key, and history. `pi update` checks the `latest` URL for new releases.
+
+For **upstream pi**, install the TypeScript extension from Git. This also works on pi-rust if you prefer QuickJS or there isn't a binary for your platform:
 
 ```sh
 pi install git:github.com/yannelli/pi-telnyx
@@ -237,7 +253,7 @@ Install pi-telnyx in pi or pi-rust, run `/telnyx` to set it up, and ask the agen
 
 ### Does pi-telnyx work with pi-rust?
 
-Yes. pi-rust runs TypeScript extensions on its embedded QuickJS engine, so the same package loads in pi-rust and in upstream pi. In pi-rust it runs without Node.js.
+Yes. The [release archives](#quick-start) use pi-rust's [native extension protocol](https://github.com/yannelli/pi-rust/blob/main/docs/extensions/native-protocol.md). Installing from Git always loads TypeScript, even on pi-rust. Both use the same `phone_call` tool and `/telnyx` command.
 
 ### Do I need a server, a webhook, or a public URL?
 
@@ -300,8 +316,21 @@ npm test        # node:test against a local mock of the Telnyx API
 
 The tests need Node 22.19 or later, which runs TypeScript directly. They never call Telnyx.
 
+To build for the current OS and CPU, install [Bun](https://bun.com/) 1.5.0 and run:
+
+```sh
+npm run build:native
+npm run test:native
+pi -e ./dist/native
+```
+
+The build creates `dist/pi-telnyx-<platform>-<arch>.tar.gz`. The native tests unpack the archive and talk to the executable over stdio. To install a local build, use `pi install ./dist/native` and keep that directory in place.
+
+Pushing a stable `vX.Y.Z` tag matching `package.json` starts the [release workflow](.github/workflows/release.yml). It tests the source and all six archives before publishing them with `SHA256SUMS` on GitHub.
+
 | Path | Contents |
 | --- | --- |
+| `native/` | pi-rust JSON-RPC transport, dialogs, and terminal rendering |
 | `src/index.ts` | Wiring: the tool, the command, the background-call message, first-run notice |
 | `src/tool.ts` | The `phone_call` tool and its renderers |
 | `src/command.ts` | `/telnyx` and its subcommands |
