@@ -9,7 +9,7 @@ const POLICIES: readonly ConfirmPolicy[] = ["unlisted", "always", "never"];
 const MINUTES = [3, 5, 10, 15, 30, 60];
 const RING = [20, 30, 45, 60];
 
-type SettingId = "confirmCalls" | "maxMinutes" | "ringSeconds" | "voicemail" | "keepHistory" | "agentName";
+type SettingId = "confirmCalls" | "maxMinutes" | "ringSeconds" | "voicemail" | "keepHistory" | "askPi" | "agentName";
 
 const DESCRIPTIONS: Record<SettingId, string> = {
   confirmCalls: "Who pi may call without asking you. Asking before new numbers lets pi call you and your contacts freely.",
@@ -17,6 +17,7 @@ const DESCRIPTIONS: Record<SettingId, string> = {
   ringSeconds: "How long the phone rings before the call counts as not answered.",
   voicemail: "Detects answering machines and leaves a short message instead of asking the questions.",
   keepHistory: "Keeps recent calls and their transcripts on this machine in an owner-only file, for Recent calls.",
+  askPi: "During a call, the voice agent can ask pi what it does not know and pass on the answer. pi gets a phone_reply tool and answers in a sentence or two.",
   agentName: "The name the voice agent gives on calls.",
 };
 
@@ -84,6 +85,7 @@ export class SettingsScreen implements Screen {
       else if (id === "ringSeconds") config.ringSeconds = cycle(RING, config.ringSeconds, step);
       else if (id === "voicemail") config.voicemail = !config.voicemail;
       else if (id === "keepHistory") config.keepHistory = !config.keepHistory;
+      else if (id === "askPi") config.askPi = !config.askPi;
     }, "Saved.");
     return undefined;
   }
@@ -115,6 +117,7 @@ function rows(config: CallConfig): Row[] {
     { id: "ringSeconds", label: "Ring for", detail: `${config.ringSeconds} s` },
     { id: "voicemail", label: "Detect voicemail", detail: onOff(config.voicemail) },
     { id: "keepHistory", label: "Keep recent calls", detail: onOff(config.keepHistory) },
+    { id: "askPi", label: "Ask pi during calls", detail: onOff(config.askPi) },
     { id: "agentName", label: "Voice agent's name", detail: config.agentName },
   ];
 }

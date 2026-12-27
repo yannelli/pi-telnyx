@@ -14,8 +14,16 @@ export interface Conversation {
 
 export interface ConversationMessage {
   role: "user" | "assistant" | "tool";
+  /** Empty when the message only calls tools. */
   text: string;
   at?: string;
+  toolCalls?: ToolCall[];
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
 }
 
 export interface CallQuality {
@@ -36,6 +44,19 @@ export interface Assistant {
   /** Telnyx records assistant calls unless the assistant turns it off. */
   recordsCalls: boolean;
   settings: AssistantSettings;
+  models: AssistantModels;
+  /** The version that takes calls now. Quality records name the version they measured. */
+  versionId?: string;
+  /** The function names of its tools. */
+  toolNames: string[];
+}
+
+/** The language model fields of an assistant, as Telnyx returned them. */
+export interface AssistantModels {
+  model?: string;
+  llm_api_key_ref?: string;
+  external_llm?: Record<string, unknown>;
+  fallback_config?: Record<string, unknown>;
 }
 
 /** The parts of an assistant that /telnyx voice edits, as Telnyx returned them. */
@@ -54,6 +75,8 @@ export interface Voice {
   language?: string;
   accent?: string;
   gender?: string;
+  /** Not in Telnyx's list as of 2026-12-26. Read when it appears. */
+  age?: string;
 }
 
 export interface Recording {
@@ -112,6 +135,12 @@ export function text(value: unknown): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
+/** Undefined for null and for empty objects, which Telnyx returns for unset sections. */
+function optionalRecord(value: unknown): Record<string, unknown> | undefined {
+  const item = record(value);
+  return Object.values(item).some((field) => field !== null) ? item : undefined;
+}
+
 export function toConversation(value: unknown): Conversation | undefined {
   const item = record(value);
   const id = text(item.id);
@@ -123,9 +152,25 @@ export function toMessage(value: unknown): ConversationMessage | undefined {
   const item = record(value);
   const role = item.role;
   if (role !== "user" && role !== "assistant" && role !== "tool") return undefined;
-  const body = text(item.text)?.trim();
-  if (!body) return undefined;
-  return { role, text: body, at: text(item.sent_at) ?? text(item.created_at) };
+  const body = text(item.text)?.trim() ?? "";
+  const toolCalls = (Array.isArray(item.tool_calls) ? item.tool_calls : []).map(toToolCall).filter((call): call is ToolCall => call !== undefined);
+  if (!body && toolCalls.length === 0) return undefined;
+  return { role, text: body, at: text(item.sent_at) ?? text(item.created_at), ...(toolCalls.length > 0 ? { toolCalls } : {}) };
+}
+
+function toToolCall(value: unknown): ToolCall | undefined {
+  const item = record(value);
+  const call = record(item.function);
+  const id = text(item.id);
+  const name = text(call.name);
+  if (!id || !name) return undefined;
+  return { id, name, arguments: record(typeof call.arguments === "string" ? parseJson(call.arguments) : call.arguments) };
+}
+
+/** A tool's function name, which sits under the key named by its type. */
+function toolName(value: unknown): string | undefined {
+  const item = record(value);
+  return text(record(item[text(item.type) ?? ""]).name);
 }
 
 export function toAssistant(value: unknown): Assistant | undefined {
@@ -146,6 +191,14 @@ export function toAssistant(value: unknown): Assistant | undefined {
       transcription: record(item.transcription),
       interruption_settings: record(item.interruption_settings),
     },
+    models: {
+      model: text(item.model),
+      llm_api_key_ref: text(item.llm_api_key_ref),
+      external_llm: optionalRecord(item.external_llm),
+      fallback_config: optionalRecord(item.fallback_config),
+    },
+    versionId: text(item.version_id),
+    toolNames: (Array.isArray(item.tools) ? item.tools : []).map(toolName).filter((name): name is string => name !== undefined),
   };
 }
 
@@ -155,7 +208,7 @@ export function toVoice(value: unknown): Voice | undefined {
   const provider = text(item.provider);
   if (!id || !provider) return undefined;
   const full = id.toLowerCase().startsWith(`${provider.toLowerCase()}.`) ? id : `${provider}.${id}`;
-  return { id: full, name: text(item.name) ?? id, provider, language: text(item.language), accent: text(item.accent), gender: text(item.gender) };
+  return { id: full, name: text(item.name) ?? id, provider, language: text(item.language), accent: text(item.accent), gender: text(item.gender), age: text(item.age) };
 }
 
 export function toRecording(value: unknown): Recording | undefined {

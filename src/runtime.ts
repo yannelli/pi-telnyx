@@ -1,9 +1,11 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { watchCall, type CallProgress, type CallRecord } from "./call.ts";
 import type { ConfigPaths } from "./config.ts";
+import { Line, type LineEvent } from "./line.ts";
 import { formatNumber } from "./phone.ts";
 import { explainFailure, type Ready } from "./ready.ts";
 import { rememberCall } from "./store.ts";
+import type { PhoneCallDetails } from "./ui/render.ts";
 import { LiveCalls, liveStatus, liveWidget } from "./ui/live.ts";
 
 export const LIVE_KEY = "telnyx-live";
@@ -19,16 +21,24 @@ export interface FollowOptions {
   purpose: string;
   background: boolean;
   signal?: AbortSignal;
-  hangUpOnAbort: boolean;
+  /** Read when the signal aborts, since a call can move to the background. */
+  hangUpOnAbort: () => boolean;
   onProgress?: (progress: CallProgress) => void;
+}
+
+export interface OpenLineOptions {
+  purpose: string;
+  toOwner: boolean;
+  background: boolean;
+  info?: PhoneCallDetails;
+  deliver(event: LineEvent): void;
 }
 
 /** State shared by the tool and the command: live calls, their widget, hangups, and history. */
 export class Runtime {
   readonly paths: ConfigPaths;
   readonly live = new LiveCalls();
-  /** Background watches, stopped on session_shutdown. */
-  readonly watches = new Set<AbortController>();
+  readonly #lines = new Map<string, Line>();
   readonly #hangups = new Map<string, () => Promise<void>>();
   /** Calls the user ended with /telnyx. Telnyx reports them like any other ended call. */
   readonly #hungUp = new Set<string>();
@@ -87,7 +97,7 @@ export class Runtime {
         },
       });
       if (this.#hungUp.has(record.callId) && finished.outcome !== "timed_out") finished.outcome = "hung_up";
-      if (config.keepHistory && !(options.signal?.aborted && !options.hangUpOnAbort)) {
+      if (config.keepHistory && !(options.signal?.aborted && !options.hangUpOnAbort())) {
         await rememberCall(this.paths, { record: finished, purpose: options.purpose }).catch((error: unknown) =>
           this.notify(`The call is not in Recent calls: ${(error as Error).message}`, "warning"),
         );
@@ -100,36 +110,73 @@ export class Runtime {
     }
   }
 
-  /** Follows a call without blocking. Handlers do not run when session_shutdown stops the watch. */
-  followInBackground(
-    record: CallRecord,
-    ready: Ready,
-    purpose: string,
-    handlers: { done: (finished: CallRecord) => void; failed: (error: unknown) => void },
-  ): void {
-    const controller = new AbortController();
-    this.watches.add(controller);
-    const report = (run: () => void) => {
-      if (controller.signal.aborted) return;
-      try {
-        run();
-      } catch (error) {
-        this.notify(`pi-telnyx could not report the call: ${(error as Error).message}`, "error");
-      }
-    };
-    this.follow(record, ready, { purpose, background: true, signal: controller.signal, hangUpOnAbort: false })
-      .then(
-        (finished) => report(() => handlers.done(finished)),
-        (error: unknown) => report(() => handlers.failed(error)),
-      )
-      .finally(() => this.watches.delete(controller));
+  /** Follows a call that pi can keep talking to. Its events go to the waiting tool, or to `deliver`. */
+  openLine(record: CallRecord, ready: Ready, options: OpenLineOptions): Line {
+    const line: Line = new Line({
+      record,
+      toOwner: options.toOwner,
+      background: options.background,
+      info: options.info ?? {},
+      say: (message) => ready.client.addSystemMessage(record.callId, message),
+      deliver: (event) => {
+        if (event.kind !== "question") this.#lines.delete(record.callId);
+        // The session is over. A call the user hung up on still reports how it ended.
+        if (line.stop.signal.aborted && !line.hangUpOnStop) return;
+        try {
+          options.deliver(event);
+        } catch (error) {
+          this.notify(`pi-telnyx could not report the call: ${(error as Error).message}`, "error");
+        }
+      },
+    });
+    this.#lines.set(record.callId, line);
+    this.follow(record, ready, {
+      purpose: options.purpose,
+      background: options.background,
+      signal: line.stop.signal,
+      hangUpOnAbort: () => line.hangUpOnStop,
+      onProgress: (progress) => {
+        if (progress.phase !== "ended") line.hear(progress.record.asks ?? []);
+        line.onProgress?.(progress);
+      },
+    }).then(
+      (finished) => line.finish({ kind: "finished", record: finished }),
+      (error: unknown) => line.finish({ kind: "failed", error }),
+    );
+    return line;
   }
 
-  /** Stops every background watch. Returns who was still on the line. The calls themselves continue. */
+  /** The live call with this id. Never a guess, since the words would reach the wrong person. */
+  findLine(callId: string): Line {
+    const line = this.#lines.get(callId);
+    if (line) return line;
+    const lines = [...this.#lines.values()];
+    if (lines.length === 0) throw new Error("That call has ended, so they did not hear this. No other call is live.");
+    throw new Error(`No live call has this id, so nobody heard this. Live calls: ${lines.map((item) => `${item.record.callId} (${item.record.toName ?? formatNumber(item.record.to)})`).join(", ")}.`);
+  }
+
+  /** A tool read how the call ended. */
+  closeLine(line: Line): void {
+    this.#lines.delete(line.record.callId);
+  }
+
+  /** The agent finished its turn. Calls it no longer waits on report as messages, or end when the user stopped it. */
+  releaseLines(stopped = false): void {
+    for (const line of this.#lines.values()) {
+      if (stopped) {
+        line.hangUp();
+        continue;
+      }
+      line.release();
+      if (line.background) this.live.background(line.record.callId);
+    }
+  }
+
+  /** Stops following background calls. Returns who was still on the line. The calls themselves continue. */
   stopWatching(): string[] {
     const live = this.live.list().filter((call) => call.background).map((call) => call.who);
-    for (const controller of this.watches) controller.abort();
-    this.watches.clear();
+    for (const line of this.#lines.values()) if (line.background) line.stop.abort();
+    this.#lines.clear();
     return live;
   }
 

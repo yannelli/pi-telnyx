@@ -22,6 +22,8 @@ export interface WizardResult {
   /** The saved config, or undefined when the user left before the end. */
   config?: CallConfig;
   testCall: boolean;
+  /** The user wants to pick the voice next. */
+  chooseVoice?: boolean;
 }
 
 export interface Renderer {
@@ -149,6 +151,7 @@ export class SetupWizard {
         return;
       case "done":
         if (enter || back) this.#finish(enter);
+        else if (matchesKey(data, "v")) this.#finish(false, true);
         return;
     }
   }
@@ -314,11 +317,11 @@ export class SetupWizard {
     }
   }
 
-  #finish(testCall: boolean): void {
+  #finish(testCall: boolean, chooseVoice = false): void {
     if (this.#finished) return;
     this.#finished = true;
     this.dispose();
-    this.#done({ config: this.#saved, testCall: testCall && this.#saved !== undefined });
+    this.#done({ config: this.#saved, testCall: testCall && this.#saved !== undefined, chooseVoice });
   }
 }
 

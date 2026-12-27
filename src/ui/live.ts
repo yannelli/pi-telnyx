@@ -34,6 +34,14 @@ export class LiveCalls {
     if (changed) this.#emit();
   }
 
+  /** Esc no longer stops this call. */
+  background(callId: string): void {
+    const call = this.#calls.get(callId);
+    if (!call || call.background) return;
+    call.background = true;
+    this.#emit();
+  }
+
   end(callId: string): void {
     if (this.#calls.delete(callId)) this.#emit();
   }

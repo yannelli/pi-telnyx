@@ -1,3 +1,4 @@
+import { DEFAULT_NOISE_LEVEL } from "./assistant.ts";
 import type { AssistantSettings } from "./shapes.ts";
 import { read, same, valueOf, type Choice, type VoiceSetting } from "./voice-draft.ts";
 
@@ -151,7 +152,7 @@ export const VOICE_SETTINGS: readonly VoiceSetting[] = [
     after: (draft) => {
       const engine = engineOf(draft);
       const telephony = draft.telephony_settings;
-      if (engine === "aicoustics") telephony.noise_suppression_config = { family: "quail", size: "vf", enhancement_level: 0.8 };
+      if (engine === "aicoustics") telephony.noise_suppression_config = { family: "quail", size: "vf", enhancement_level: DEFAULT_NOISE_LEVEL };
       else if (engine === "deepfilternet") telephony.noise_suppression_config = { mode: "advanced", attenuation_limit: 100 };
       else delete telephony.noise_suppression_config;
     },
@@ -368,9 +369,10 @@ export function voiceName(id: string): string {
   return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(name) ? `${model} voice` : `${name} · ${model}`;
 }
 
-/** "Telnyx.Ultra.Clara" as "Telnyx Ultra". */
+/** "Telnyx.Ultra.Clara" as "Telnyx Ultra". The model part may hold dots of its own, as in speech-2.8-turbo. */
 export function voiceModel(id: string): string {
-  return id.split(".").slice(0, -1).join(" ");
+  const [, provider, model] = /^([^.]+)\.(?:(.+)\.)?[^.]*$/.exec(id) ?? [];
+  return [provider, model].filter(Boolean).join(" ");
 }
 
 /** One line for the first screen and /telnyx status. */

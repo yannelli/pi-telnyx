@@ -3,7 +3,9 @@ import { ASSISTANT_NAME } from "../assistant.ts";
 import type { Assistant, AssistantSettings } from "../telnyx.ts";
 import type { VoiceService } from "../voice-service.ts";
 import { same, valueOf, write, type VoiceSetting } from "../voice-draft.ts";
-import { VOICE_SETTINGS, changed, describeValue } from "../voice-settings.ts";
+import { VOICE_SETTINGS, changed, describeValue, voiceModel } from "../voice-settings.ts";
+import { readModels } from "../models.ts";
+import { CostLine } from "./cost.ts";
 import { wrap, type Hint } from "./kit.ts";
 import { ListView, type Row } from "./list.ts";
 import type { Screen, ScreenContext, ScreenResult } from "./manager.ts";
@@ -19,11 +21,15 @@ export class VoiceScreen implements Screen {
   readonly #service: VoiceService;
   readonly #list = new ListView([], 9);
   #state: State = { kind: "loading" };
+  readonly #cost: CostLine;
+  /** Names for ids that end in a UUID, once Telnyx has listed the voices. */
+  readonly #names = new Map<string, string>();
   #saving = false;
   #leaving = false;
 
   constructor(context: ScreenContext, service: VoiceService) {
     this.#context = context;
+    this.#cost = new CostLine(context);
     this.#service = service;
     this.#load();
   }
@@ -45,13 +51,15 @@ export class VoiceScreen implements Screen {
       return [
         theme.bold("Save these changes to Telnyx?"),
         "",
-        ...this.#changes().map((setting) => `${theme.fg("muted", `${setting.label}:`)} ${describeValue(state.assistant.settings, setting)} ${theme.fg("dim", "→")} ${describeValue(state.draft, setting)}`),
+        ...this.#changes().map((setting) => `${theme.fg("muted", `${setting.label}:`)} ${this.#describe(state.assistant.settings, setting)} ${theme.fg("dim", "→")} ${this.#describe(state.draft, setting)}`),
       ];
     }
     this.#list.setRows(this.#rows(state));
     const lines = this.#list.render(theme, width);
     const setting = this.#selected();
     if (setting) lines.push("", ...muted(setting.help));
+    const cost = this.#cost.render(state.draft, readModels(state.assistant).main);
+    if (cost) lines.push("", ...wrap(cost, width).map((line) => theme.fg("accent", line)));
     if (state.assistant.name !== ASSISTANT_NAME) lines.push("", ...muted(`These also apply to other calls "${state.assistant.name}" takes.`));
     return lines;
   }
@@ -135,12 +143,30 @@ export class VoiceScreen implements Screen {
       (assistant) => {
         this.#state = { kind: "ready", assistant, draft: structuredClone(assistant.settings) };
         this.#context.render();
+        this.#nameVoices();
       },
       (error: unknown) => {
         this.#state = { kind: "error", message: (error as Error).message };
         this.#context.render();
       },
     );
+  }
+
+  #nameVoices(): void {
+    this.#service.voices().then(
+      (voices) => {
+        for (const voice of voices) this.#names.set(voice.id, voice.name);
+        this.#context.render();
+      },
+      // The id is shown instead, and the voice picker reports the error.
+      () => undefined,
+    );
+  }
+
+  #describe(draft: AssistantSettings, setting: VoiceSetting): string {
+    const id = setting.id === "voice" ? String(valueOf(draft, setting)) : "";
+    const name = this.#names.get(id);
+    return name ? `${name} · ${voiceModel(id)}` : describeValue(draft, setting);
   }
 
   #changes(): VoiceSetting[] {
@@ -161,7 +187,7 @@ export class VoiceScreen implements Screen {
       return {
         id: setting.id,
         label: setting.label,
-        detail: describeValue(state.draft, setting),
+        detail: this.#describe(state.draft, setting),
         heading,
         tag: changes.has(setting.id) ? { text: "●", tone: "warning" as const } : undefined,
       };

@@ -1,8 +1,9 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { registerTelnyxCommand } from "./command.ts";
-import { configPaths } from "./config.ts";
+import { configPaths, loadConfig } from "./config.ts";
 import { loadReady } from "./ready.ts";
+import { syncReplyTool } from "./reply-tool.ts";
 import { Runtime } from "./runtime.ts";
 import { loadStore, markWelcomed } from "./store.ts";
 import { MESSAGE_TYPE, registerPhoneCallTool } from "./tool.ts";
@@ -25,7 +26,13 @@ export default function telnyx(pi: ExtensionAPI): void {
 
   pi.on("session_start", async (_event, ctx) => {
     runtime.attach(ctx);
+    await offerReplyTool(pi, runtime);
     await welcome(runtime, ctx);
+  });
+
+  pi.on("agent_end", (event) => {
+    const last = event.messages.at(-1);
+    runtime.releaseLines(last?.role === "assistant" && last.stopReason === "aborted");
   });
 
   pi.on("session_shutdown", (_event, ctx) => {
@@ -36,6 +43,14 @@ export default function telnyx(pi: ExtensionAPI): void {
     }
     runtime.detach();
   });
+}
+
+async function offerReplyTool(pi: ExtensionAPI, runtime: Runtime): Promise<void> {
+  try {
+    syncReplyTool(pi, runtime, (await loadConfig(runtime.paths)).askPi);
+  } catch (error) {
+    runtime.notify(`pi-telnyx: ${(error as Error).message}`, "warning");
+  }
 }
 
 /** One notice on the first interactive start before setup, pointing at /telnyx. */

@@ -1,4 +1,4 @@
-import { withRecordingNotice } from "./assistant.ts";
+import { withIncomingScript } from "./assistant.ts";
 import { playAudio, type Exec } from "./audio.ts";
 import type { CallConfig } from "./config.ts";
 import type { Assistant, AssistantSettings, TelnyxClient, Voice } from "./telnyx.ts";
@@ -29,7 +29,7 @@ export function telnyxVoiceService(client: TelnyxClient, config: CallConfig, exe
       const recording = draft.telephony_settings.recording_settings as { enabled?: boolean } | undefined;
       const recorded = recording?.enabled !== false;
       if (recorded !== assistant.recordsCalls) {
-        body.dynamic_variables = withRecordingNotice(assistant, { agentName: config.agentName, ownerName: config.owner.name, recorded });
+        body.dynamic_variables = withIncomingScript(assistant, { agentName: config.agentName, ownerName: config.sayOwner ? config.owner.name : undefined, recorded });
       }
       return client.updateAssistant(assistant.id, body);
     },
