@@ -213,6 +213,41 @@ describe("Recordings in Recent calls", () => {
     manager.dispose();
   });
 
+  it("disarms deletion when playing the recording or moving through the transcript", () => {
+    const { manager, played, deleted, screen } = open({ screen: "history", calls: [entry(true)] });
+    manager.handleInput(KEY.enter);
+    manager.handleInput("x");
+    assert.match(screen(), /Press x again/);
+    for (const key of ["p", KEY.down]) {
+      manager.handleInput(key);
+      assert.doesNotMatch(screen(), /Press x again/);
+      manager.handleInput("x");
+      assert.deepEqual(deleted, []);
+      assert.match(screen(), /Press x again/);
+    }
+    assert.deepEqual(played, ["v3:call-1"]);
+    manager.handleInput(KEY.escape);
+    assert.doesNotMatch(screen(), /Press x again/);
+    manager.dispose();
+  });
+
+  it("requires fresh confirmation after the recording warning expires", (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { manager, deleted, screen } = open({ screen: "history", calls: [entry(true)] });
+    manager.handleInput(KEY.enter);
+    manager.handleInput("x");
+    assert.match(screen(), /Press x again/);
+    t.mock.timers.tick(3500);
+    assert.doesNotMatch(screen(), /Press x again/);
+    manager.handleInput("x");
+    assert.deepEqual(deleted, []);
+    assert.match(screen(), /Press x again/);
+    manager.handleInput("x");
+    assert.deepEqual(deleted, ["v3:call-1"]);
+    assert.doesNotMatch(screen(), /Press x again/);
+    manager.dispose();
+  });
+
   it("offers nothing for a call that was not recorded", () => {
     const { manager, played, screen } = open({ screen: "history", calls: [entry()] });
     manager.handleInput(KEY.enter);
