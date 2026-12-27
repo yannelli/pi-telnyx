@@ -43,8 +43,8 @@ afterEach(async () => {
 describe("planTasks", () => {
   it("creates, routes, and saves for a new voice agent", () => {
     const tasks = planTasks(plan());
-    assert.deepEqual(tasks.map((task) => task.id), ["agent", "route", "save"]);
-    assert.match(tasks[1]?.note ?? "", /It now goes to Main IVR/);
+    assert.deepEqual(tasks.map((task) => task.id), ["agent", "protect", "route", "save"]);
+    assert.match(tasks[2]?.note ?? "", /It now goes to Main IVR/);
   });
 
   it("skips routing when the number is already on the voice agent", () => {
@@ -80,7 +80,7 @@ describe("applyPlan", () => {
       },
     });
 
-    assert.deepEqual(states, ["agent:running", "agent:done", "route:running", "route:done", "save:running", "save:done"]);
+    assert.deepEqual(states, ["agent:running", "agent:done", "protect:running", "protect:skipped", "route:running", "route:done", "save:running", "save:done"]);
     assert.equal(readyAgent?.id, "assistant-new");
     const created = mock.requests.find((request) => request.path === "/v2/ai/assistants")?.body as Record<string, unknown>;
     assert.equal(created.instructions, "{{call_instructions}}");

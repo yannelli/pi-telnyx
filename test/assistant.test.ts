@@ -20,7 +20,7 @@ describe("assistantTemplate", () => {
     assert.deepEqual((body.tools as Array<{ type: string }>).map((tool) => tool.type), ["hangup"]);
     const fallbacks = body.dynamic_variables as Record<string, string>;
     assert.match(fallbacks.call_greeting ?? "", /AI assistant for Ada/);
-    assert.match(fallbacks.call_instructions ?? "", /does not take requests/);
+    assert.match(fallbacks.call_instructions ?? "", /cannot take calls, requests, or messages/);
   });
 
   it("turns recording off, which Telnyx leaves on by default", () => {

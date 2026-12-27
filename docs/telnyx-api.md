@@ -62,6 +62,46 @@ Errors with status 0 (network), 408, 429, or 5xx are retried for 5 polls in a ro
 | `PATCH /phone_numbers/{id}` with `connection_id` | Routes the chosen number to the assistant's TeXML application, after a confirm |
 | `GET /ai/assistants`, `GET /ai/assistants/{id}` | Lists assistants, reads `instructions`, `greeting`, and `telephony_settings.default_texml_app_id` |
 
+## Models
+
+| Request | Use |
+| --- | --- |
+| `GET /ai/openai/models` | The model list, with `recommended_for_assistants` and `pricing.prompt/cached_prompt/completion` per million tokens |
+| `GET /integration_secrets`, `POST /integration_secrets` | Names of stored provider keys, and storing one (`identifier`, `type: "bearer"`, `token`). Telnyx never returns the key. |
+| `POST /ai/assistants/{id}` | `model` and `llm_api_key_ref`, or `external_llm` with `model`, `base_url`, `llm_api_key_ref`, and `authentication_method: "token"` ([Custom LLMs](https://developers.telnyx.com/docs/inference/ai-assistants/custom-llm)). `fallback_config` takes the same fields for the backup. |
+| `GET {base_url}/models` | The provider's own list. OpenRouter's is public and has prices. |
+
+A field left out of an update keeps its value, so switching away from `external_llm` or removing the backup sends `null`. The docs show `null` only for `extra_headers`. Not yet tried on a live account.
+
+## Asking pi during a call
+
+A webhook tool needs a public URL. The `update_dynamic_variables` tool runs inside Telnyx, and its calls appear in `GET /ai/conversations/{id}/messages` as `tool_calls` while the call runs ([Async tools](https://developers.telnyx.com/docs/inference/ai-assistants/async-tools)).
+
+| Request | Use |
+| --- | --- |
+| `GET /ai/tools`, `POST /ai/tools` | Finds or creates the shared tool `pi-telnyx: ask pi`, whose function is `ask_pi` |
+| `PUT` and `DELETE /ai/assistants/{id}/tools/{tool_id}` | Adds or removes it before a call. This leaves the assistant's other tools alone, unlike sending `tools`. |
+| `POST /calls/{id}/actions/ai_assistant_add_messages` | Sends the answer as a `system` message with `trigger_response: true`, so the voice agent speaks at once |
+
+The arguments of `ask_pi` are not documented, so the question is looked up by name at any depth.
+
+## Incoming calls
+
+| Request | Use |
+| --- | --- |
+| `GET` and `PATCH /texml_applications/{id}` | `inbound.channel_limit`. The update needs `friendly_name` and `voice_url`. |
+| `GET` and `PATCH /phone_numbers/{id}/voice` | `inbound_call_screening`: `disabled`, `flag_calls`, or `reject_calls`. Telnyx charges monthly for it. |
+| `POST /ai/assistants/{id}` | `telephony_settings.supports_unauthenticated_web_calls` and `time_limit_secs` (1800 when unset, and it also ends outgoing calls) |
+
+## Cost and reply time
+
+| Request | Use |
+| --- | --- |
+| `GET /pricing/products/voice-ai`, `/voice-api`, `/elastic-sip-outbound?filter[country_iso]=US` | Public prices, found by name |
+| `GET /ai/conversations/quality?assistant_id=…` | `response_latency_p50_ms`, `response_latency_p95_ms`, and `assistant_version_id` of each call |
+
+The model estimate uses the assumptions on [Telnyx's pricing page](https://telnyx.com/pricing/voice-ai-agents): 6,000 prompt tokens and 500 completion tokens a minute with prompt caching. A 60% cached share gives the page's $0.0064 a minute for GLM 5.3 Flash.
+
 ## Voice and sound
 
 Read from the [Telnyx OpenAPI spec](https://github.com/team-telnyx/openapi) on 2026-12-26.
@@ -69,7 +109,7 @@ Read from the [Telnyx OpenAPI spec](https://github.com/team-telnyx/openapi) on 2
 | Request | Use |
 | --- | --- |
 | `POST /ai/assistants/{id}` ([reference](https://developers.telnyx.com/api-reference/assistants/update-an-assistant)) | Saves `voice_settings`, `telephony_settings`, `transcription`, and `interruption_settings`. A changed section is sent whole. Each update makes a version and Telnyx keeps 10, so changes go in one request. |
-| `GET /text-to-speech/voices` | The voice list. ElevenLabs voices need an ElevenLabs key and are not listed. |
+| `GET /text-to-speech/voices` | The voice list: provider, name, id, language, accent, and gender. It has no age. ElevenLabs voices need an ElevenLabs key and are not listed. |
 | `POST /text-to-speech/speech` with `output_type: "base64_output"` | A sample as `base64_audio`, MP3 |
 | `GET /recordings?filter[call_control_id]=…`, `DELETE /recordings/{id}` | Finds a call's recording by its call id, then plays or deletes it |
 

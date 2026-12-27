@@ -1,15 +1,14 @@
+import { modelName, readModels } from "../models.ts";
 import { formatNumber } from "../phone.ts";
 import type { AgentCheck } from "../setup.ts";
 import { PORTAL_URL } from "../setup-core.ts";
 import { summarize } from "../voice-settings.ts";
 import { singleLine } from "./compat.ts";
-import { ContactsScreen } from "./contacts.ts";
-import { HistoryScreen } from "./history.ts";
 import { bad, elapsed, link, ok, row, type Hint } from "./kit.ts";
 import { ListView, type Row } from "./list.ts";
-import type { Screen, ScreenContext, ScreenResult } from "./manager.ts";
-import { SettingsScreen, describeConfirm } from "./settings.ts";
-import { VoiceScreen } from "./voice.ts";
+import type { InitialScreen, Screen, ScreenContext, ScreenResult } from "./manager.ts";
+import { openScreen } from "./screens.ts";
+import { describeConfirm } from "./settings.ts";
 
 type Verify = "checking" | AgentCheck;
 
@@ -17,7 +16,7 @@ type Verify = "checking" | AgentCheck;
 export class HomeScreen implements Screen {
   readonly title = "pi-telnyx";
   readonly #context: ScreenContext;
-  readonly #menu = new ListView([], 9);
+  readonly #menu = new ListView([], 10);
   #verify: Verify = "checking";
 
   constructor(context: ScreenContext) {
@@ -90,13 +89,8 @@ export class HomeScreen implements Screen {
     if (id === "setup") return { kind: "close", action: { kind: "setup" } };
     if (id === "test") return { kind: "close", action: { kind: "test" } };
     if (id.startsWith("hangup:")) return { kind: "close", action: { kind: "hangup", callId: id.slice("hangup:".length) } };
-    if (id === "contacts") return { kind: "push", screen: new ContactsScreen(this.#context) };
-    if (id === "history") return { kind: "push", screen: new HistoryScreen(this.#context) };
-    if (id === "voice" && this.#context.ports.voice) {
-      return { kind: "push", screen: new VoiceScreen(this.#context, this.#context.ports.voice) };
-    }
-    if (id === "settings") return { kind: "push", screen: new SettingsScreen(this.#context) };
-    return undefined;
+    const screen = openScreen(this.#context, id as InitialScreen);
+    return screen && { kind: "push", screen };
   }
 
   /** The voice agent may have changed on the screen above. */
@@ -138,8 +132,12 @@ export class HomeScreen implements Screen {
     rows.push({ id: "contacts", label: "Contacts", detail: contactCount === 1 ? "1 saved" : `${contactCount} saved` });
     rows.push({ id: "history", label: "Recent calls", detail: calls.length === 0 ? "none yet" : String(calls.length) });
     if (ready && this.#context.ports.voice) {
-      const settings = typeof this.#verify === "object" && "assistant" in this.#verify ? this.#verify.assistant.settings : undefined;
-      rows.push({ id: "voice", label: "Voice and sound", detail: settings ? summarize(settings) : "voice, noise cancelling, recording" });
+      const assistant = typeof this.#verify === "object" && "assistant" in this.#verify ? this.#verify.assistant : undefined;
+      const main = assistant && readModels(assistant).main;
+      rows.push({ id: "voice", label: "Voice and sound", detail: assistant ? summarize(assistant.settings) : "voice, noise cancelling, recording" });
+      rows.push({ id: "model", label: "Model", detail: assistant ? (main ? modelName(main) : "Telnyx default") : "main and backup" });
+      rows.push({ id: "incoming", label: "Incoming calls", detail: "limits and spam" });
+      rows.push({ id: "cost", label: "Cost and speed", detail: "per minute and per call" });
     }
     rows.push({ id: "settings", label: "Settings", detail: `${describeConfirm(config.confirmCalls)} · ${config.maxMinutes} min max` });
     if (ready) rows.push({ id: "setup", label: "Run setup again", detail: "change the key, voice agent, or number" });

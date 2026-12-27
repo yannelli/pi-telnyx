@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- `/telnyx model`: choose the main model and a backup from Telnyx's live list, or use OpenRouter, OpenAI, or any compatible URL with your own key.
+- Ask pi during calls: the voice agent can ask pi a question mid-call, and pi answers with the new `phone_reply` tool. Off by default.
+- `/telnyx cost`: the cost per minute and per call for your settings, and the reply time Telnyx measured on your calls.
+- `/telnyx incoming`: how many people can call at once, spam checks, website calls, and whether callers hear your name.
+- Filter voices by language, gender, age, and provider.
+- Setup limits incoming calls to one at a time, turns off calls from websites, and sets the assistant's own time limit to yours. Telnyx's default of 30 minutes used to end longer calls.
+- Callers no longer hear your name, and the voice agent no longer tells them it will pass on that they called.
+- Noise cancelling starts at 50% instead of 80%.
 - `/telnyx voice`: change the voice, speed, noise cancelling, background sound, recording, interruptions, silence limits, and speech-to-text from the terminal, saved to Telnyx in one update.
 - Search the Telnyx voices and hear a sample before picking one.
 - Play or delete a call's recording in Recent calls.

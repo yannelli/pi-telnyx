@@ -56,6 +56,9 @@ function open(config: CallConfig, extra: Partial<ManagerPorts> = {}): Harness {
     clearHistory: async () => {},
     verify: async () => ({ assistant: assistant() }),
     voice: undefined,
+    models: undefined,
+    incoming: undefined,
+    costs: undefined,
     ...extra,
   };
   const manager = new Manager(ports, renderer, plainTheme, keys, (action) => actions.push(action));

@@ -54,7 +54,7 @@ const watch = (client: TelnyxClient, extra: Partial<Parameters<typeof watchCall>
   assistantId: "assistant-1",
   ringSeconds: 0,
   maxMinutes: 1,
-  hangUpOnAbort: true,
+  hangUpOnAbort: () => true,
   timings: FAST,
   ...extra,
 });
@@ -240,7 +240,7 @@ describe("watchCall", () => {
     const controller = new AbortController();
     const record = await watchCall(
       newRecord(),
-      watch(client, { signal: controller.signal, hangUpOnAbort: false, onProgress: () => controller.abort() }),
+      watch(client, { signal: controller.signal, hangUpOnAbort: () => false, onProgress: () => controller.abort() }),
     );
     assert.equal(record.outcome, "hung_up");
     assert.ok(!mock.requests.some((request) => request.path.endsWith("/actions/hangup")));

@@ -1,22 +1,23 @@
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { matchesKey } from "@earendil-works/pi-tui";
 import type { CallConfig } from "../config.ts";
+import type { CostService } from "../cost-service.ts";
+import type { IncomingService } from "../incoming.ts";
+import type { ModelService } from "../model-service.ts";
 import type { AgentCheck } from "../setup.ts";
 import type { CallEntry } from "../store.ts";
 import type { VoiceService } from "../voice-service.ts";
-import { ContactsScreen } from "./contacts.ts";
-import { HistoryScreen } from "./history.ts";
 import { HomeScreen } from "./home.ts";
 import { MAX_CARD_WIDTH, card, type Hint, type KeysLike, type ThemeLike, type Tone } from "./kit.ts";
 import type { LiveCall } from "./live.ts";
-import { SettingsScreen } from "./settings.ts";
-import { VoiceScreen } from "./voice.ts";
+import { openScreen } from "./screens.ts";
 
 /** What the manager asks the command to do after it closes. */
 export type ManagerAction = { kind: "close" } | { kind: "setup" } | { kind: "test" } | { kind: "hangup"; callId: string };
 
-/** A screen to open on top of home, for /telnyx contacts, history, voice, and settings. */
-export type InitialScreen = "contacts" | "history" | "voice" | "settings";
+/** The screens that open on top of home. /telnyx takes each one as a subcommand. */
+export const SCREENS = ["contacts", "history", "voice", "model", "incoming", "cost", "settings"] as const;
+export type InitialScreen = (typeof SCREENS)[number];
 
 export interface ManagerPorts {
   config: CallConfig;
@@ -27,8 +28,11 @@ export interface ManagerPorts {
   clearHistory(): Promise<void>;
   /** Checks the voice agent against Telnyx. */
   verify(): Promise<AgentCheck>;
-  /** Undefined until setup has saved a key and a voice agent. */
+  /** The rest is undefined until setup has saved a key and a voice agent. */
   voice: VoiceService | undefined;
+  models: ModelService | undefined;
+  incoming: IncomingService | undefined;
+  costs: CostService | undefined;
 }
 
 export interface ScreenContext {
@@ -45,7 +49,8 @@ export interface ScreenContext {
   leave(screen: Screen): void;
 }
 
-export type ScreenResult = { kind: "push"; screen: Screen } | { kind: "pop" } | { kind: "close"; action: ManagerAction };
+/** `return` pops every screen above `to`, at the end of a flow that spans several screens. */
+export type ScreenResult = { kind: "push"; screen: Screen } | { kind: "pop" } | { kind: "return"; to: Screen } | { kind: "close"; action: ManagerAction };
 
 export interface Screen {
   readonly title: string;
@@ -104,10 +109,8 @@ export class Manager {
       },
     };
     this.#stack.push(new HomeScreen(this.#context));
-    if (initial === "contacts") this.#stack.push(new ContactsScreen(this.#context));
-    else if (initial === "history") this.#stack.push(new HistoryScreen(this.#context));
-    else if (initial === "voice" && ports.voice) this.#stack.push(new VoiceScreen(this.#context, ports.voice));
-    else if (initial === "settings") this.#stack.push(new SettingsScreen(this.#context));
+    const first = initial && openScreen(this.#context, initial);
+    if (first) this.#stack.push(first);
     // Live calls show a running clock.
     this.#liveTimer = setInterval(() => {
       if (ports.live().length > 0) this.#tui.requestRender();
@@ -139,6 +142,9 @@ export class Manager {
     } else if (result?.kind === "pop") {
       if (this.#stack.length === 1) return this.#close({ kind: "close" });
       this.#pop();
+    } else if (result?.kind === "return") {
+      while (this.#stack.length > 1 && this.screen !== result.to) this.#stack.pop()?.close?.();
+      this.screen.resume?.();
     } else if (result?.kind === "close") {
       return this.#close(result.action);
     }

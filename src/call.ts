@@ -1,3 +1,4 @@
+import { readAsks, type Ask } from "./ask-pi.ts";
 import { TelnyxError, type CallQuality, type CallStatus, type Conversation, type ConversationMessage, type TelnyxClient } from "./telnyx.ts";
 
 export type CallPhase = "dialing" | "connected" | "ended";
@@ -35,6 +36,9 @@ export interface CallRecord {
   conversationId?: string;
   /** Telnyx was set to record the call. */
   recorded?: true;
+  /** The voice agent can ask pi questions on this call. */
+  asksPi?: true;
+  asks?: Ask[];
   transcript: TranscriptLine[];
   /** Something the reader must know, such as a hangup that failed. */
   warning?: string;
@@ -50,6 +54,8 @@ export type CallClient = Pick<TelnyxClient, "dialAssistant" | "getCall" | "hangu
 
 export interface Timings {
   pollMs: number;
+  /** Between polls while the voice agent may ask pi something, since a person is waiting. */
+  askPollMs: number;
   /** How long after the ring timeout a call may take to connect before it counts as not answered. */
   answerGraceMs: number;
   /** How long to look for a conversation after the call ended. Conversation search is eventually consistent. */
@@ -63,6 +69,7 @@ export interface Timings {
 
 export const DEFAULT_TIMINGS: Timings = {
   pollMs: 2_500,
+  askPollMs: 1_000,
   answerGraceMs: 45_000,
   endGraceMs: 8_000,
   qualityGraceMs: 20_000,
@@ -75,9 +82,9 @@ export interface WatchOptions {
   assistantId: string;
   ringSeconds: number;
   maxMinutes: number;
-  /** Aborting stops the watch. With `hangUpOnAbort`, it also hangs up the call. */
+  /** Aborting stops the watch. It also hangs up when `hangUpOnAbort` says so. */
   signal?: AbortSignal;
-  hangUpOnAbort: boolean;
+  hangUpOnAbort: () => boolean;
   onProgress?: (progress: CallProgress) => void;
   timings?: Partial<Timings>;
 }
@@ -173,7 +180,9 @@ async function runWatch(record: CallRecord, options: WatchOptions, claim: (id: s
         if (callEnded || status === undefined || poll % 4 === 3) {
           quality = await client.getQuality(conversation.id, signal);
         }
-        record.transcript = toTranscript(await client.listMessages(conversation.id, signal));
+        const messages = await client.listMessages(conversation.id, signal);
+        record.transcript = toTranscript(messages);
+        if (record.asksPi) record.asks = readAsks(messages);
       }
       failures = 0;
     } catch (error) {
@@ -193,7 +202,7 @@ async function runWatch(record: CallRecord, options: WatchOptions, claim: (id: s
     if (now >= hardDeadline) return finish(record, "timed_out", quality, status);
 
     poll++;
-    await sleep(timings.pollMs, signal);
+    await sleep(record.asksPi && conversation ? timings.askPollMs : timings.pollMs, signal);
   }
 }
 
@@ -216,7 +225,7 @@ function finish(
 }
 
 async function stopCall(record: CallRecord, options: WatchOptions, timings: Timings): Promise<CallRecord> {
-  if (options.hangUpOnAbort) {
+  if (options.hangUpOnAbort()) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timings.hangupTimeoutMs);
     try {
@@ -240,7 +249,7 @@ export function pickConversation(candidates: Conversation[], callId: string): Co
 
 export function toTranscript(messages: ConversationMessage[]): TranscriptLine[] {
   return messages
-    .filter((message) => message.role !== "tool")
+    .filter((message) => message.role !== "tool" && message.text !== "")
     .map((message) => ({
       speaker: message.role === "user" ? ("callee" as const) : ("agent" as const),
       text: message.text,

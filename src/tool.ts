@@ -1,15 +1,17 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { AgentToolResult, AgentToolUpdateCallback, ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import type { CallBrief } from "./brief.ts";
 import type { CallRecord } from "./call.ts";
 import { loadConfig, saveConfig } from "./config.ts";
+import type { Line, LineEvent } from "./line.ts";
 import { describeTarget, resolveTarget, type Target } from "./phone.ts";
 import { dial, explainFailure, loadReady } from "./ready.ts";
-import { progressLine, reportText } from "./report.ts";
+import { progressLine, questionText, reportText } from "./report.ts";
 import { lostTrack, type Runtime } from "./runtime.ts";
 import { confirmCall } from "./ui/confirm.ts";
-import { callHeader, progressText, resultText, type PhoneCallDetails } from "./ui/render.ts";
+import { callHeader, type PhoneCallDetails } from "./ui/render.ts";
+import { drawResult } from "./ui/result.ts";
 
 export const MESSAGE_TYPE = "telnyx-call";
 
@@ -93,14 +95,14 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
         if (choice.kind === "cancel") {
           return {
             content: [{ type: "text", text: "The user declined this call. Do not call again unless they ask." }],
-            details: details({ ...base, declined: true }),
+            details: { ...base, declined: true },
           };
         }
         if (choice.kind === "save") savedContact = await saveContact(runtime, target, choice.name);
       }
 
       // No abort signal here: an aborted dial could still ring with no call id to hang up.
-      // The watch below sees the aborted signal on its first pass and hangs up instead.
+      // The line below sees the aborted signal on its first pass and hangs up instead.
       let record: CallRecord;
       try {
         record = await dial(ready, target, brief);
@@ -108,45 +110,20 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
         throw new Error(explainFailure(error, `placing the call to ${describeTarget(target)}`));
       }
 
-      if (params.background && !signal?.aborted) {
-        runtime.followInBackground(record, ready, brief.purpose, {
-          done: (finished) => deliver(pi, reportText(finished, ready.config.agentName), details({ ...base, record: finished })),
-          // No record in the details: the message shows the failure text instead of a call card.
-          failed: (error) => deliver(pi, lostTrack(error, record), details(base)),
-        });
-        return {
-          content: [
-            {
-              type: "text",
-              text: `Calling ${describeTarget(target)} now (call id ${record.callId}). The transcript arrives as a message when the call ends. Keep working, and do not call them again meanwhile.`,
-            },
-          ],
-          details: details({ ...base, record, background: true, savedContact }),
-        };
+      const background = params.background === true && !signal?.aborted;
+      const line = runtime.openLine(record, ready, {
+        purpose: brief.purpose,
+        toOwner: target.isOwner,
+        background,
+        info: { ...base, savedContact },
+        deliver: (event) => deliverEvent(pi, line, event),
+      });
+      if (background) {
+        const asks = record.asksPi ? " If they ask you something, it arrives as a message: answer it at once with phone_reply." : "";
+        const text = `Calling ${describeTarget(target)} now (call id ${record.callId}). The transcript arrives as a message when the call ends.${asks} Keep working, and do not call them again meanwhile.`;
+        return { content: [{ type: "text", text }], details: { ...base, record, background: true, savedContact } };
       }
-
-      let finished: CallRecord;
-      try {
-        finished = await runtime.follow(record, ready, {
-          purpose: brief.purpose,
-          background: false,
-          signal,
-          hangUpOnAbort: true,
-          onProgress: (progress) =>
-            onUpdate?.({
-              content: [{ type: "text", text: progressLine(progress) }],
-              details: details({ ...base, record: progress.record, phase: progress.phase, elapsedSecs: progress.elapsedSecs }),
-            }),
-        });
-      } catch (error) {
-        throw new Error(lostTrack(error, record));
-      }
-
-      const saved = savedContact ? `\n\n${savedContact}` : "";
-      return {
-        content: [{ type: "text", text: `${reportText(finished, ready.config.agentName)}${saved}` }],
-        details: details({ ...base, record: finished, savedContact }),
-      };
+      return waitOnLine(line, runtime, signal, onUpdate);
     },
 
     renderCall(args, theme, context) {
@@ -155,26 +132,55 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
       return text;
     },
 
-    renderResult(result, options, theme, context) {
-      const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
-      const info = result.details;
-      if (options.isPartial) {
-        text.setText(progressText(theme, info ?? {}));
-      } else if (!info?.record && !info?.declined) {
-        const message = result.content.find((part) => part.type === "text");
-        text.setText(theme.fg(context.isError ? "error" : "muted", message && "text" in message ? message.text : ""));
-      } else {
-        const hint = options.expanded || typeof context.keyHint !== "function" ? "" : context.keyHint("app.tools.expand", "for the full transcript");
-        text.setText(resultText(theme, info, options.expanded, hint));
-      }
-      return text;
-    },
+    renderResult: drawResult,
   });
 }
 
-/** Sends a background call's result to the agent, which starts a turn when pi is idle. */
-function deliver(pi: ExtensionAPI, text: string, info: PhoneCallDetails): void {
-  pi.sendMessage({ customType: MESSAGE_TYPE, content: text, display: true, details: info }, { deliverAs: "followUp", triggerTurn: true });
+/** Waits for the call's next question or its end. Aborting hangs up. */
+export async function waitOnLine(
+  line: Line,
+  runtime: Runtime,
+  signal: AbortSignal | undefined,
+  onUpdate: AgentToolUpdateCallback<PhoneCallDetails> | undefined,
+): Promise<AgentToolResult<PhoneCallDetails>> {
+  const hangUp = () => line.stop.abort();
+  if (signal?.aborted) hangUp();
+  signal?.addEventListener("abort", hangUp, { once: true });
+  line.onProgress = (progress) =>
+    onUpdate?.({
+      content: [{ type: "text", text: progressLine(progress) }],
+      details: { ...line.info, record: progress.record, phase: progress.phase, elapsedSecs: progress.elapsedSecs },
+    });
+  try {
+    const event = await line.next();
+    if (event.kind !== "question") runtime.closeLine(line);
+    if (event.kind === "failed") throw new Error(lostTrack(event.error, line.record));
+    return { content: [{ type: "text", text: eventText(line, event) }], details: eventDetails(line, event) };
+  } finally {
+    line.onProgress = undefined;
+    signal?.removeEventListener("abort", hangUp);
+  }
+}
+
+/** Hands an event to the agent as a message. A question cuts in after the current step, since someone is waiting. */
+function deliverEvent(pi: ExtensionAPI, line: Line, event: LineEvent): void {
+  pi.sendMessage(
+    { customType: MESSAGE_TYPE, content: eventText(line, event), display: true, details: eventDetails(line, event) },
+    { deliverAs: event.kind === "question" ? "steer" : "followUp", triggerTurn: true },
+  );
+}
+
+function eventText(line: Line, event: LineEvent): string {
+  if (event.kind === "question") return questionText(line.record, event.ask.question, line.toOwner);
+  if (event.kind === "failed") return lostTrack(event.error, line.record);
+  const { agentName = "Agent", savedContact } = line.info;
+  return [reportText(event.record, agentName), savedContact].filter(Boolean).join("\n\n");
+}
+
+/** A failure has no record in its details, so the message shows the failure text instead of a call card. */
+function eventDetails(line: Line, event: LineEvent): PhoneCallDetails {
+  if (event.kind === "failed") return line.info;
+  return event.kind === "question" ? { ...line.info, record: line.record, question: event.ask.question } : { ...line.info, record: event.record };
 }
 
 /** Saves the callee from the confirm card. Returns the sentence for the result, also when saving failed. */
@@ -190,8 +196,4 @@ async function saveContact(runtime: Runtime, target: Target, name: string): Prom
   } catch (error) {
     return `Not saved as a contact: ${(error as Error).message}`;
   }
-}
-
-function details(info: PhoneCallDetails): PhoneCallDetails {
-  return info;
 }
