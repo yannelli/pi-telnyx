@@ -1,4 +1,4 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { explainFailure } from "./ready.ts";
@@ -19,22 +19,31 @@ const parameters = Type.Object({
   call_id: Type.String({ description: "The call id from the question you are answering." }),
 });
 
-const active = new WeakSet<ExtensionAPI>();
-
-/** Offers phone_reply only while the voice agent may ask pi things, so it costs no context otherwise. */
-export function syncReplyTool(pi: ExtensionAPI, runtime: Runtime, on: boolean): void {
-  if (!active.has(pi)) {
-    if (!on) return;
-    active.add(pi);
-    registerReplyTool(pi, runtime);
-    return;
-  }
-  const others = pi.getActiveTools().filter((name) => name !== REPLY_TOOL);
-  pi.setActiveTools(on ? [...others, REPLY_TOOL] : others);
+export interface ReplyHost {
+  registerReply(tool: ReturnType<typeof phoneReplyTool>): void | Promise<void>;
+  getActiveTools(): string[] | Promise<string[]>;
+  setActiveTools(names: string[]): void | Promise<void>;
 }
 
-function registerReplyTool(pi: ExtensionAPI, runtime: Runtime): void {
-  pi.registerTool<typeof parameters, PhoneCallDetails>({
+/** Offers phone_reply only while the voice agent may ask pi things. */
+export function replySwitch(pi: ReplyHost, reply: ReturnType<typeof phoneReplyTool>) {
+  let registered = false;
+  return async (on: boolean): Promise<void> => {
+    if (!registered) {
+      if (!on) return;
+      await pi.registerReply(reply);
+      registered = true;
+      return;
+    }
+    const active = await pi.getActiveTools();
+    if (active.includes(REPLY_TOOL) !== on) {
+      await pi.setActiveTools(on ? [...active, REPLY_TOOL] : active.filter((name) => name !== REPLY_TOOL));
+    }
+  };
+}
+
+export function phoneReplyTool(runtime: Runtime) {
+  return {
     name: REPLY_TOOL,
     label: "Phone reply",
     description:
@@ -71,5 +80,5 @@ function registerReplyTool(pi: ExtensionAPI, runtime: Runtime): void {
     },
 
     renderResult: drawResult,
-  });
+  } satisfies ToolDefinition<typeof parameters, PhoneCallDetails>;
 }

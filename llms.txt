@@ -2,7 +2,8 @@
 
 > pi-telnyx is an extension for the pi and pi-rust coding agents. It adds a `phone_call` tool that places a real phone call through Telnyx. A Telnyx voice agent greets the callee, gives the agent's TLDR, asks its questions one at a time, recaps the answers, and hangs up. The tool returns the outcome and the transcript to pi. It needs no webhooks or public URL.
 
-- Install: `pi install git:github.com/yannelli/pi-telnyx`, then run `/telnyx` in pi for the guided setup.
+- Install: `pi install git:github.com/yannelli/pi-telnyx` on either host. Run `/telnyx` for guided setup.
+- Runtime: upstream pi uses TypeScript. pi-rust automatically downloads and verifies a matching binary once per version and falls back to TypeScript on failure. Set `PI_TELNYX_RUNTIME=ts` to skip the binary.
 - Requirements: pi or pi-rust, a Telnyx account, a Telnyx API key, and one Telnyx phone number.
 - Tool `phone_call` parameters: `to` (`me`, a contact name, or E.164), `purpose`, `tldr`, `questions` (up to 8), `context`, `callee_name`, `background`.
 - Tool `phone_reply` (only with `askPi` on): answers a question the voice agent sends pi during a call. Parameters: `message`, `call_id`.

@@ -1,4 +1,4 @@
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, RegisteredCommand } from "@earendil-works/pi-coding-agent";
 import type { CallBrief } from "./brief.ts";
 import { loadApiKey, loadConfig, saveConfig } from "./config.ts";
 import { describeTarget, resolveTarget } from "./phone.ts";
@@ -6,7 +6,6 @@ import { telnyxCostService } from "./cost-service.ts";
 import { telnyxIncomingService } from "./incoming.ts";
 import { telnyxModelService } from "./model-service.ts";
 import { dial, explainFailure, loadReady } from "./ready.ts";
-import { syncReplyTool } from "./reply-tool.ts";
 import { summaryLine } from "./report.ts";
 import { lostTrack, type Runtime } from "./runtime.ts";
 import { telnyxSetupService } from "./setup-core.ts";
@@ -31,10 +30,13 @@ const SUBCOMMANDS = [
   { value: "status", label: "status", description: "Check the setup" },
 ];
 
-export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void {
+export function telnyxCommand(
+  pi: Pick<ExtensionAPI, "exec">, runtime: Runtime, syncReply: (on: boolean) => Promise<void>,
+): Omit<RegisteredCommand, "sourceInfo"> {
   const paths = runtime.paths;
 
-  pi.registerCommand("telnyx", {
+  return {
+    name: "telnyx",
     description: "Phone calls: manage, set up, test, or hang up",
     getArgumentCompletions: (prefix: string) => {
       const items = SUBCOMMANDS.filter((item) => item.value.startsWith(prefix.trim().toLowerCase()));
@@ -49,7 +51,7 @@ export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void 
         ctx.ui.notify((error as Error).message, "error");
       }
     },
-  });
+  };
 
   async function route(subcommand: string, ctx: ExtensionCommandContext): Promise<void> {
     if (subcommand === "test") return testCall(ctx);
@@ -109,7 +111,7 @@ export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void 
       live: () => runtime.live.list(),
       saveConfig: async (next) => {
         await saveConfig(paths, next);
-        syncReplyTool(pi, runtime, next.askPi);
+        await syncReply(next.askPi);
       },
       clearHistory: async () => {
         await forgetCalls(paths);

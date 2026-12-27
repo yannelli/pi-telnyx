@@ -1,4 +1,4 @@
-import type { AgentToolResult, AgentToolUpdateCallback, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { AgentToolResult, AgentToolUpdateCallback, ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import type { CallBrief } from "./brief.ts";
@@ -51,8 +51,10 @@ const parameters = Type.Object({
   ),
 });
 
-export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void {
-  pi.registerTool<typeof parameters, PhoneCallDetails>({
+type Messenger = Pick<ExtensionAPI, "sendMessage">;
+
+export function phoneCallTool(pi: Messenger, runtime: Runtime) {
+  return {
     name: "phone_call",
     label: "Phone call",
     description:
@@ -134,7 +136,7 @@ export function registerPhoneCallTool(pi: ExtensionAPI, runtime: Runtime): void 
     },
 
     renderResult: drawResult,
-  });
+  } satisfies ToolDefinition<typeof parameters, PhoneCallDetails>;
 }
 
 /** Waits for the call's next question or its end. Aborting hangs up. */
@@ -164,7 +166,7 @@ export async function waitOnLine(
 }
 
 /** Hands an event to the agent as a message. A question cuts in after the current step, since someone is waiting. */
-function deliverEvent(pi: ExtensionAPI, runtime: Runtime, line: Line, event: LineEvent): void {
+function deliverEvent(pi: Messenger, runtime: Runtime, line: Line, event: LineEvent): void {
   const message = { customType: MESSAGE_TYPE, content: eventText(line, event), display: true, details: eventDetails(line, event) };
   // The user stopped pi to end this call, so its result waits for their next prompt.
   if (line.stop.signal.aborted) {

@@ -43,8 +43,10 @@
     "image": "https://raw.githubusercontent.com/yannelli/pi-telnyx/main/brand/social.jpg"
   },
   "scripts": {
+    "build:native": "node scripts/build-native.ts",
     "check": "tsc --noEmit",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "test:native": "node --test test/native/binary.test.ts"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",

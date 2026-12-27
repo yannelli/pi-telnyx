@@ -49,11 +49,13 @@ pi-telnyx is an extension for the [pi](https://github.com/earendil-works/pi) cod
 
 You need a [Telnyx account](https://telnyx.com/sign-up), an [API key](https://portal.telnyx.com/#/app/api-keys), and one [Telnyx phone number](https://portal.telnyx.com/#/app/numbers/search-numbers) to call from.
 
-**1. Install.** The same command works in pi and pi-rust:
+**1. Install.** Use the same command in pi and pi-rust:
 
 ```sh
 pi install git:github.com/yannelli/pi-telnyx
 ```
+
+Upstream pi runs the TypeScript extension. On pi-rust the extension automatically downloads the matching binary and falls back to TypeScript if needed. [How runtime selection works](#does-pi-telnyx-work-with-pi-rust).
 
 To try it for one session without installing, run `pi -e git:github.com/yannelli/pi-telnyx`.
 
@@ -297,7 +299,14 @@ Install pi-telnyx in pi or pi-rust, run `/telnyx` to set it up, and ask the agen
 
 ### Does pi-telnyx work with pi-rust?
 
-Yes. pi-rust runs TypeScript extensions on its embedded QuickJS engine, so the same package loads in pi-rust and in upstream pi. In pi-rust it runs without Node.js.
+Yes. On the first load of each installed package version, pi-telnyx checks for pi-rust and downloads the matching [release archive](https://github.com/yannelli/pi-telnyx/releases) in the background. It uses `curl`, verifies the SHA-256 checksum against the release's `SHA256SUMS`, and extracts the executable with `tar`. Releases cover macOS, Linux (glibc), and Windows on ARM64 and x64. No separate Node.js or Bun install is needed.
+
+The binary takes over only after it completes the [native extension handshake](https://github.com/yannelli/pi-rust/blob/main/docs/extensions/native-protocol.md). If you use `/telnyx` or `phone_call` before it's ready, that session stays on TypeScript. Both runtimes share your settings, key, and history. Calls are never replayed.
+
+- Set `PI_TELNYX_RUNTIME=ts` before starting pi to skip binary downloads and always run TypeScript.
+- `pi --offline` uses an already cached binary or stays on TypeScript without downloading.
+- If download, verification, or startup fails, pi-telnyx quietly uses TypeScript until the next package version. To retry sooner, delete the matching version directory under `~/.pi/agent/ext/telnyx/native/` and restart pi.
+- If you installed a release archive directly, remove that install with `pi remove <archive URL>` before switching to Git. Only the Git or npm package includes the TypeScript fallback.
 
 ### Do I need a server, a webhook, or a public URL?
 
@@ -360,9 +369,24 @@ npm test        # node:test against a local mock of the Telnyx API
 
 The tests need Node 22.19 or later, which runs TypeScript directly. They never call Telnyx.
 
+To build for the current OS and CPU, install [Bun](https://bun.com/) 1.5.0 and run:
+
+```sh
+npm run build:native
+npm run test:native
+pi -e ./dist/native
+```
+
+The build creates `dist/pi-telnyx-<platform>-<arch>.tar.gz`. The native tests unpack the archive and talk to the executable over stdio. To install a local build, use `pi install ./dist/native` and keep that directory in place.
+
+Pushing a stable `vX.Y.Z` tag matching `package.json` starts the [release workflow](.github/workflows/release.yml). It tests the source and all six archives before publishing them with `SHA256SUMS` on GitHub.
+
 | Path | Contents |
 | --- | --- |
-| `src/index.ts` | Wiring: the tool, the command, the background-call message, first-run notice |
+| `native/` | Standalone executable, dialogs, and terminal rendering |
+| `src/native/` | Release verification, cache, and JSON-RPC client |
+| `src/index.ts` | Runtime selection and registration |
+| `src/extension.ts` | Shared tool, command, background-call message, and first-run notice |
 | `src/tool.ts` | The `phone_call` tool and its renderers |
 | `src/command.ts` | `/telnyx` and its subcommands |
 | `src/runtime.ts` | Live calls, the widget, hangups, and Recent calls |
