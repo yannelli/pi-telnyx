@@ -113,7 +113,7 @@ export class TranscriptScreen implements Screen {
   #offset = 0;
   #total = 0;
   #playing: AbortController | undefined;
-  #armed = false;
+  #deleteTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(context: ScreenContext, entry: CallEntry) {
     this.#context = context;
@@ -135,6 +135,10 @@ export class TranscriptScreen implements Screen {
       const end = Math.min(all.length, this.#offset + PAGE);
       shown.push("", this.#context.theme.fg("dim", `lines ${this.#offset + 1}-${end} of ${all.length}`));
     }
+    if (this.#deleteTimer !== undefined) {
+      const warning = wrap("Press x again to delete the recording from Telnyx.", width);
+      shown.push("", ...warning.map((line) => this.#context.theme.fg("warning", line)));
+    }
     return shown;
   }
 
@@ -146,9 +150,12 @@ export class TranscriptScreen implements Screen {
   handle(data: string): ScreenResult | undefined {
     const { keys } = this.#context;
     if (keys.matches(data, "tui.select.cancel")) return { kind: "pop" };
+    if (this.#recorded() && matchesKey(data, "x")) {
+      this.#delete();
+      return undefined;
+    }
+    this.#cancelDelete();
     if (this.#recorded() && matchesKey(data, "p")) this.#play();
-    else if (this.#recorded() && matchesKey(data, "x")) this.#delete();
-    else this.#armed = false;
     if (keys.matches(data, "tui.select.up")) this.#offset = Math.max(0, this.#offset - 1);
     else if (keys.matches(data, "tui.select.down")) this.#offset++;
     else if (matchesKey(data, "pageUp")) this.#offset = Math.max(0, this.#offset - PAGE);
@@ -157,6 +164,7 @@ export class TranscriptScreen implements Screen {
   }
 
   close(): void {
+    this.#cancelDelete();
     this.#playing?.abort();
   }
 
@@ -188,13 +196,21 @@ export class TranscriptScreen implements Screen {
       });
   }
 
+  #cancelDelete(): void {
+    if (this.#deleteTimer !== undefined) clearTimeout(this.#deleteTimer);
+    this.#deleteTimer = undefined;
+  }
+
   #delete(): void {
-    if (!this.#armed) {
-      this.#armed = true;
-      this.#context.flash("Press x again to delete the recording from Telnyx.", "warning");
+    if (this.#deleteTimer === undefined) {
+      this.#deleteTimer = setTimeout(() => {
+        this.#deleteTimer = undefined;
+        this.#context.render();
+      }, 3500);
+      (this.#deleteTimer as { unref?: () => void }).unref?.();
       return;
     }
-    this.#armed = false;
+    this.#cancelDelete();
     this.#context.ports.voice?.deleteRecording(this.#entry.record.callId).then(
       (found) => this.#context.flash(found ? "Deleted the recording." : "Telnyx has no recording of this call.", found ? "success" : "warning"),
       (error: unknown) => this.#context.flash(`Could not delete it: ${(error as Error).message}`, "error"),

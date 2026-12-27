@@ -1,38 +1,18 @@
-"""Render the pi-telnyx receiver: a telephone handset cut into parallel plates, with speech running through it.
+"""Render the artwork for brand/covers.html using Blender 5.3.1's Python module.
 
-Needs Blender 5 as a Python module:
-    uv venv --python 3.13 /tmp/blender && uv pip install --python /tmp/blender/bin/python bpy
+    python brand/render-receiver.py
 
-    /tmp/blender/bin/python brand/render-receiver.py site out/site.png    # one still, on a transparent ground
-    /tmp/blender/bin/python brand/render-receiver.py site out/site --loop # the 132 frames of the loop
-
-The site's frames go on white, since the page multiplies them onto its paper. The green set (wide, tall, end) is
-the project page on ryanyannelli.com. Both are encoded with ffmpeg at 30 fps.
+The website and the extension only use the exported images. Blender isn't a build dependency.
 """
 import math
 import sys
 from pathlib import Path
 
-import bpy  # first: it puts bmesh and mathutils on the path
+import bpy
 import bmesh
 from mathutils import Matrix, Vector
 
-CREAM_ON_GREEN = dict(body="#fbf3e2", voice="#0a0d0b", bounce="#d3e8da")
-INK_ON_PAPER = dict(body="#10150f", voice="#22c47a", bounce="#f1ece0")
-KEY = "#fff6ea"
-
-# Colors, size in pixels, camera distance, the turn of the handset in degrees (x, y, z), and the camera shift.
-FRAMINGS = {
-    "site": dict(**INK_ON_PAPER, size=(1200, 1200), distance=14.6, turn=(-16, -34, -40), shift=(0, 0)),
-    "cover": dict(**INK_ON_PAPER, size=(1920, 800), distance=27, turn=(-16, -24, -40), shift=(-0.216, -0.0265)),
-    "social": dict(**INK_ON_PAPER, size=(1280, 640), distance=24.5, turn=(-16, -24, -40), shift=(-0.155, -0.03)),
-    "wide": dict(**CREAM_ON_GREEN, size=(1920, 1080), distance=22.5, turn=(-16, -24, -40), shift=(-0.143, -0.031)),
-    "tall": dict(**CREAM_ON_GREEN, size=(780, 1640), distance=25.5, turn=(-16, -36, -42), shift=(0.039, 0.226)),
-    "banner": dict(**CREAM_ON_GREEN, size=(1280, 640), distance=24.5, turn=(-16, -24, -40), shift=(-0.155, -0.03)),
-    "end": dict(**CREAM_ON_GREEN, size=(1100, 900), distance=13.5, turn=(20, -58, 34), shift=(-0.1, 0.12), quiet=True),
-}
 PLATES, FILL = 40, 0.58
-FRAMES, STILL_PHASE = 132, 0.6
 
 # The handset, before it is cut: half its length, then the centre, radius, and face height of each cup.
 HALF, CUP_X, CUP_R, CUP_Z = 3.45, 2.42, 1.03, -1.28
@@ -88,20 +68,20 @@ def add_plate(x: float, thickness: float, root: bpy.types.Object, scene: bpy.typ
     bevel = plate.modifiers.new("bevel", "BEVEL")
     bevel.width, bevel.segments, bevel.limit_method, bevel.angle_limit = thickness * 0.2, 5, "ANGLE", math.radians(50)
     plate.modifiers.new("normals", "WEIGHTED_NORMAL")
-    material = bpy.data.materials.new("enamel")
-    material.use_nodes = True
+    material = bpy.data.materials.new("cobalt")
     shader = material.node_tree.nodes["Principled BSDF"].inputs
-    shader["Roughness"].default_value = 0.36
-    shader["Coat Weight"].default_value = 0.45
-    shader["Coat Roughness"].default_value = 0.08
+    shader["Metallic"].default_value = 0.71
+    shader["Roughness"].default_value = 0.25
+    shader["Coat Weight"].default_value = 0.38
+    shader["Coat Roughness"].default_value = 0.15
     mesh.materials.append(material)
     plate.parent, plate.location = root, (x, 0, middle)
     return plate
 
 
-def speak(plates: list[bpy.types.Object], phase: float, framing: dict) -> None:
+def speak(plates: list[bpy.types.Object], phase: float) -> None:
     """Put a burst of speech at phase along the handset: ripples under one envelope, in the voice color at its peak."""
-    body, voice = linear(framing["body"]), linear(framing["voice"])
+    body, voice = linear("#0b509f"), linear("#74ffcf")
     for i, plate in enumerate(plates):
         d = (i + 0.5) / PLATES - phase
         envelope = math.exp(-((d / 0.075) ** 2))
@@ -114,7 +94,7 @@ def speak(plates: list[bpy.types.Object], phase: float, framing: dict) -> None:
 
 def add_light(scene: bpy.types.Scene, location: tuple, size: tuple, power: float, color: str = "#ffffff") -> None:
     light = bpy.data.lights.new("light", "AREA")
-    light.shape, light.energy, light.color = "RECTANGLE", power * 0.52, linear(color)[:3]
+    light.shape, light.energy, light.color = "RECTANGLE", power, linear(color)[:3]
     light.size, light.size_y = size
     lamp = bpy.data.objects.new("light", light)
     lamp.location = location
@@ -122,7 +102,7 @@ def add_light(scene: bpy.types.Scene, location: tuple, size: tuple, power: float
     scene.collection.objects.link(lamp)
 
 
-def build(framing: dict, samples: int) -> tuple[bpy.types.Scene, list[bpy.types.Object]]:
+def render(name: str, size: tuple[int, int], turn: tuple, lens: float, shift: tuple) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -133,57 +113,47 @@ def build(framing: dict, samples: int) -> tuple[bpy.types.Scene, list[bpy.types.
         for device in cycles.devices:
             device.use = device.type == "METAL"
         scene.cycles.device = "GPU"
-    scene.cycles.samples, scene.cycles.use_denoising = samples, True
-    scene.render.resolution_x, scene.render.resolution_y = framing["size"]
-    scene.render.film_transparent = scene.render.use_persistent_data = True
+    scene.cycles.samples, scene.cycles.use_denoising = 128, True
+    scene.render.resolution_x, scene.render.resolution_y = size
+    scene.render.resolution_percentage = 200
+    scene.render.film_transparent = True
     scene.view_settings.view_transform = "Standard"
-    scene.render.image_settings.file_format, scene.render.image_settings.color_mode = "PNG", "RGBA"
+    image = scene.render.image_settings
+    image.file_format, image.color_mode, image.quality = "WEBP", "RGBA", 96
 
     root = bpy.data.objects.new("receiver", None)
     scene.collection.objects.link(root)
     span = HALF * 2 - 0.12
     pitch = span / PLATES
     plates = [add_plate(-span / 2 + (i + 0.5) * pitch, pitch * FILL, root, scene) for i in range(PLATES)]
-    x, y, z = (Matrix.Rotation(math.radians(a), 4, axis) for a, axis in zip(framing["turn"], "XYZ"))
+    x, y, z = (Matrix.Rotation(math.radians(a), 4, axis) for a, axis in zip(turn, "XYZ"))
     root.matrix_world = x @ y @ z
 
     camera = bpy.data.cameras.new("camera")
-    camera.lens, (camera.shift_x, camera.shift_y) = 70, framing["shift"]
+    camera.lens, (camera.shift_x, camera.shift_y) = lens, shift
     scene.camera = bpy.data.objects.new("camera", camera)
-    scene.camera.location, scene.camera.rotation_euler = (0, -framing["distance"], 0), (math.pi / 2, 0, 0)
+    scene.camera.location, scene.camera.rotation_euler = (0, -12.6, 0), (math.pi / 2, 0, 0)
     scene.collection.objects.link(scene.camera)
 
-    add_light(scene, (-5, -5, 8), (4, 1.8), 1500, KEY)
-    add_light(scene, (7, -3, 3), (1.4, 6), 420)
-    add_light(scene, (-8, 1, -1), (1.2, 6), 300)
-    add_light(scene, (0, 6, 6), (7, 1.5), 500)
-    add_light(scene, (2, -6, -7), (7, 7), 260, framing["bounce"])
+    speak(plates, 0.438)
+    add_light(scene, (-5, -5, 8), (4, 1.8), 499, "#fff6ea")
+    add_light(scene, (7, -3, 3), (1.4, 6), 140)
+    add_light(scene, (-8, 1, -1), (1.2, 6), 100)
+    add_light(scene, (0, 6, 6), (7, 1.5), 166)
+    add_light(scene, (2, -6, -7), (7, 7), 87, "#87aac5")
+    add_light(scene, (3, 1, 6), (1, 7), 442, "#a7ffef")
+    add_light(scene, (-5, -2, 0), (0.4, 7), 203, "#cefffa")
+    add_light(scene, (3, -5, -3), (3, 1), 276, "#72f9e1")
+    add_light(scene, (-2, -7, 2), (0.3, 8), 120, "#dbf9ff")
+    add_light(scene, (-1, 2, -6), (4, 1.5), 416, "#64b4ff")
+
     scene.world = bpy.data.worlds.new("world")
-    scene.world.use_nodes = True
-    scene.world.node_tree.nodes["Background"].inputs[0].default_value = [0.46 * c for c in linear(framing["bounce"])[:3]] + [1]
-    return scene, plates
+    sky = scene.world.node_tree.nodes["Background"].inputs
+    sky[0].default_value, sky[1].default_value = linear("#87aac5"), 0.46
+    scene.render.filepath = str(Path(__file__).with_name(f"{name}.webp"))
+    bpy.ops.render.render(write_still=True)
 
 
-def loop_phase(frame: int) -> float:
-    """Out through one end, a beat of silence, and back."""
-    t = frame / FRAMES
-    half = (t * 2) % 1
-    phase = -0.24 + 1.48 * (0.75 * half + 0.25 * smooth(0, 1, half))
-    return phase if t < 0.5 else 1 - phase
-
-
-def main() -> None:
-    name, out, loop = sys.argv[1], Path(sys.argv[2]).resolve(), "--loop" in sys.argv
-    framing = FRAMINGS[name]
-    scene, plates = build(framing, samples=32 if loop else 128)
-    for frame in range(FRAMES) if loop else [None]:
-        path = out if frame is None else out / f"{frame:03d}.png"
-        # A stopped loop picks up where it left off.
-        if frame is not None and path.exists():
-            continue
-        scene.render.filepath = str(path)
-        speak(plates, loop_phase(frame) if frame is not None else -9 if framing.get("quiet") else STILL_PHASE, framing)
-        bpy.ops.render.render(write_still=True)
-
-
-main()
+if __name__ == "__main__":
+    render("social", (1280, 640), (12, -22, 39), 35.5, (-0.249, -0.062))
+    render("cover", (1920, 800), (-6, -18, 38), 67.22, (-0.436, -0.051))

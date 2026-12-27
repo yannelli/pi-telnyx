@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://pi-telnyx.ryanyannelli.com/">
-    <img src="brand/cover.jpg" width="100%" alt="pi-telnyx: a black telephone receiver cut into thin plates, with a green ripple passing through its handle.">
+    <img src="brand/cover.jpg" width="100%" alt="pi-telnyx: a close-up of a cobalt receiver with a mint band across its handle.">
   </a>
 </p>
 
