@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-27
+
 - `/telnyx settings`: turn **AI disclosure** and **Recording notice** on or off separately for call greetings. Both default to on. Recording itself stays in `/telnyx voice`.
 
 ## [0.2.0] - 2026-12-27
