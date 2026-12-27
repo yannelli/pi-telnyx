@@ -23,6 +23,8 @@ The response has `call_sid`, a call control id such as `v3:…`. `Twiml`, `Texml
 
 API values in `AIAssistantDynamicVariables` take precedence over the assistant's defaults ([Dynamic variables](https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables)). Variables can appear in the instructions, the greeting, and tools. Unresolved variables stay as raw `{{name}}` text, so the fallbacks matter.
 
+Setup sends `voice_settings.voice` from `GET /text-to-speech/voices`. The Telnyx docs list `Telnyx.Ultra.Clara`, but on 2026-12-26 a create request with it returned `400 Voice not found`. When Telnyx rejects a listed voice, setup tries up to three and then sends none.
+
 An existing assistant is updated with `POST /ai/assistants/{id}` and only `instructions`, `greeting`, and `dynamic_variables` (its own variables plus the two fallbacks). A sent `tools` array would replace its tools.
 
 On TeXML, the call hangs up when the assistant stops, because nothing follows `<Connect><AIAssistant>` in the default document ([Attach an AI Assistant to a call](https://developers.telnyx.com/docs/voice/programmable-voice/ai-assistant-start)).

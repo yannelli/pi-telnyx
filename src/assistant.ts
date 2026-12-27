@@ -4,7 +4,6 @@ import type { Assistant } from "./telnyx.ts";
 export const ASSISTANT_NAME = "pi-telnyx voice agent";
 export const VOICE_MODEL = "zai-org/GLM-5.3-Flash";
 export const TRANSCRIPTION_MODEL = "deepgram/flux";
-export const VOICE = "Telnyx.Ultra.Clara";
 
 const INSTRUCTIONS_TEMPLATE = `{{${INSTRUCTIONS_VARIABLE}}}`;
 const GREETING_TEMPLATE = `{{${GREETING_VARIABLE}}}`;
@@ -22,8 +21,11 @@ export interface TemplateOptions {
   recorded?: boolean;
 }
 
-/** The body for POST /ai/assistants. Every call replaces the instructions and greeting with dynamic variables. */
-export function assistantTemplate(options: TemplateOptions): Record<string, unknown> {
+/**
+ * The body for POST /ai/assistants. Every call replaces the instructions and greeting with dynamic variables.
+ * Telnyx picks its default voice when none is given.
+ */
+export function assistantTemplate(options: TemplateOptions, voice?: string): Record<string, unknown> {
   return {
     name: ASSISTANT_NAME,
     description: "Places calls for the pi coding agent. Each call sets the instructions and greeting.",
@@ -35,7 +37,7 @@ export function assistantTemplate(options: TemplateOptions): Record<string, unkn
       [GREETING_VARIABLE]: fallbackGreeting(options),
     },
     enabled_features: ["telephony"],
-    voice_settings: { voice: VOICE },
+    ...(voice ? { voice_settings: { voice } } : {}),
     transcription: { model: TRANSCRIPTION_MODEL, language: "en" },
     tools: [{ type: "hangup", hangup: { description: HANGUP_DESCRIPTION } }],
     telephony_settings: {

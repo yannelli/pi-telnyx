@@ -360,11 +360,17 @@ export function describeValue(draft: AssistantSettings, setting: VoiceSetting): 
   return typeof value === "object" ? "custom" : String(value);
 }
 
-/** "Telnyx.Ultra.Clara" as "Clara · Telnyx Ultra". */
+/** "Telnyx.Ultra.Clara" as "Clara · Telnyx Ultra". A voice whose id ends in a UUID is "Telnyx Ultra voice". */
 export function voiceName(id: string): string {
-  const parts = id.split(".");
-  const name = parts.pop() ?? id;
-  return parts.length > 0 ? `${name} · ${parts.join(" ")}` : name;
+  const model = voiceModel(id);
+  const name = id.slice(id.lastIndexOf(".") + 1);
+  if (!model) return name;
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(name) ? `${model} voice` : `${name} · ${model}`;
+}
+
+/** "Telnyx.Ultra.Clara" as "Telnyx Ultra". */
+export function voiceModel(id: string): string {
+  return id.split(".").slice(0, -1).join(" ");
 }
 
 /** One line for the first screen and /telnyx status. */

@@ -1,6 +1,7 @@
-import { ASSISTANT_NAME, assistantTemplate, hasBriefableGreeting, isBriefable, templateFields } from "./assistant.ts";
+import { ASSISTANT_NAME, hasBriefableGreeting, isBriefable, templateFields } from "./assistant.ts";
 import { saveApiKey, saveConfig, type ApiKey, type CallConfig, type ConfigPaths } from "./config.ts";
 import { formatNumber } from "./phone.ts";
+import { createVoiceAgent } from "./setup-voice.ts";
 import { TelnyxClient, TelnyxError, type Assistant, type PhoneNumber } from "./telnyx.ts";
 
 export const API_KEYS_URL = "https://portal.telnyx.com/#/app/api-keys";
@@ -125,7 +126,7 @@ export async function applyPlan(
   const assistant = await run("agent", async () => {
     let chosen: Assistant;
     if (plan.agent.kind === "create") {
-      chosen = await client.createAssistant(assistantTemplate(options));
+      chosen = await createVoiceAgent(client, options);
     } else if (readiness(plan.agent.assistant) === "update") {
       const { assistant } = plan.agent;
       chosen = await client.updateAssistant(assistant.id, templateFields(assistant, { ...options, recorded: assistant.recordsCalls }));

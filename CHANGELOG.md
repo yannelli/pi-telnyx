@@ -6,6 +6,7 @@
 - Search the Telnyx voices and hear a sample before picking one.
 - Play or delete a call's recording in Recent calls.
 - Recording is now off on the voice agent that setup creates. Telnyx turns it on when it is not set.
+- Setup picks a voice from the ones your Telnyx account lists. It used a fixed voice that Telnyx rejects with "Voice not found".
 - The greeting says "This call is recorded" to everyone but you when it is.
 
 ## [0.1.0] - 2026-12-26

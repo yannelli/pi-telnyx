@@ -1,7 +1,8 @@
 import { matchesKey } from "@earendil-works/pi-tui";
+import { voiceRank } from "../setup-voice.ts";
 import type { Voice } from "../telnyx.ts";
 import type { VoiceService } from "../voice-service.ts";
-import { voiceName } from "../voice-settings.ts";
+import { voiceModel } from "../voice-settings.ts";
 import { TextField } from "./field.ts";
 import { wrap, type Hint } from "./kit.ts";
 import { ListView, type Row } from "./list.ts";
@@ -76,7 +77,7 @@ export class VoicePicker implements Screen {
     this.#error = undefined;
     this.#service.voices().then(
       (voices) => {
-        this.#voices = [...voices].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+        this.#voices = [...voices].sort((a, b) => voiceRank(a) - voiceRank(b) || a.name.localeCompare(b.name));
         this.#filter(this.#current);
         this.#context.render();
       },
@@ -98,7 +99,7 @@ export class VoicePicker implements Screen {
   }
 
   #row(voice: Voice): Row {
-    const model = voiceName(voice.id).split(" · ")[1] ?? voice.provider;
+    const model = voiceModel(voice.id) || voice.provider;
     return {
       id: voice.id,
       label: voice.name,
@@ -124,12 +125,4 @@ export class VoicePicker implements Screen {
         this.#context.render();
       });
   }
-}
-
-/** English Telnyx Ultra voices first, then other Telnyx voices, then English from anyone else. */
-function rank(voice: Voice): number {
-  const english = /^en\b/i.test(voice.language ?? "");
-  const telnyx = voice.provider.toLowerCase() === "telnyx";
-  const ultra = voice.id.toLowerCase().startsWith("telnyx.ultra.");
-  return (english ? 0 : 4) + (ultra ? 0 : telnyx ? 1 : 2);
 }
