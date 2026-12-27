@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
   <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <script src="/theme.js"></script>
+  <script src="/theme.js" data-receiver></script>
   <script src="/site.js" defer></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="pi-telnyx">
@@ -208,6 +208,19 @@
               <p>Yes. Ask pi to call in the background. The tool returns after dialing, and the transcript arrives as a message when the call ends.</p>
             </details>
             <details>
+              <summary>Can the voice agent ask pi something mid-call?</summary>
+              <p>Yes, if you turn on <strong>Ask pi during calls</strong> in <code>/telnyx settings</code>. When you ask something the brief doesn’t cover, the voice agent checks with pi and tells you the answer while you wait.</p>
+            </details>
+            <details>
+              <summary>Can I choose the voice and the model?</summary>
+              <p>Yes. <code>/telnyx voice</code> filters the voices on your Telnyx account by language, gender, age and provider, and plays a sample.</p>
+              <p><code>/telnyx model</code> sets the main model and a backup. Use one from Telnyx, or bring your own key for OpenRouter, OpenAI or another compatible provider.</p>
+            </details>
+            <details>
+              <summary>What if someone calls the number?</summary>
+              <p>The voice agent says the line only makes outgoing calls and hangs up. Callers can’t reach pi. Setup allows one incoming call at a time, and <code>/telnyx incoming</code> adds spam checks.</p>
+            </details>
+            <details>
               <summary>How do I stop a call?</summary>
               <p>Press <kbd>Esc</kbd> while pi waits on a call. For a background call, run <code>/telnyx hangup</code>.</p>
             </details>
@@ -217,8 +230,9 @@
               <p>Calls are transcribed either way. By default, the last 50 calls and transcripts are saved locally. Turn off history in <code>/telnyx settings</code>. Telnyx has its own retention settings.</p>
             </details>
             <details>
-              <summary>Who bills for calls?</summary>
-              <p>Telnyx bills for voice minutes and AI Assistant usage. You can cap the length of each call in <code>/telnyx settings</code>.</p>
+              <summary>What does a call cost?</summary>
+              <p>About $0.07 a minute to a US number with the default settings, by Telnyx’s public prices in December 2026. <code>/telnyx cost</code> shows an estimate for your settings.</p>
+              <p>Telnyx bills you for voice minutes and AI Assistant usage. You can cap the length of each call in <code>/telnyx settings</code>.</p>
             </details>
           </div>
         </section>
