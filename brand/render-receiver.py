@@ -8,6 +8,7 @@ The website and the extension only use the exported images. Blender isn't a buil
 import math
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import bpy
 import bmesh
@@ -17,6 +18,36 @@ PLATES, FILL = 40, 0.58
 
 # The handset, before it is cut: half its length, then the centre, radius, and face height of each cup.
 HALF, CUP_X, CUP_R, CUP_Z = 3.45, 2.42, 1.03, -1.28
+
+# Where each lamp sits, its size, and its power. A palette sets the colors.
+LAMPS = [
+    ((-5, -5, 8), (4, 1.8), 499),
+    ((7, -3, 3), (1.4, 6), 140),
+    ((-8, 1, -1), (1.2, 6), 100),
+    ((0, 6, 6), (7, 1.5), 166),
+    ((2, -6, -7), (7, 7), 87),
+    ((3, 1, 6), (1, 7), 442),
+    ((-5, -2, 0), (0.4, 7), 203),
+    ((3, -5, -3), (3, 1), 276),
+    ((-2, -7, 2), (0.3, 8), 120),
+    ((-1, 2, -6), (4, 1.5), 416),
+]
+
+
+class Palette(NamedTuple):
+    body: str
+    voice: str
+    sky: str
+    lamps: tuple[str, ...]
+
+
+COBALT = Palette("#0b509f", "#74ffcf", "#87aac5", (
+    "#fff6ea", "#ffffff", "#ffffff", "#ffffff", "#87aac5", "#a7ffef", "#cefffa", "#72f9e1", "#dbf9ff", "#64b4ff",
+))
+# Two of the pi-rust icon's colors. Its third, #a33b1a, comes from the shading between the plates.
+RUST = Palette("#de5e28", "#e6984f", "#c9a68c", (
+    "#fff6ea", "#ffffff", "#ffffff", "#ffffff", "#c9a68c", "#ffe3c4", "#fff0df", "#ffbf85", "#fff6ea", "#ff9a62",
+))
 
 
 def linear(color: str) -> tuple[float, float, float, float]:
@@ -80,9 +111,9 @@ def add_plate(x: float, thickness: float, root: bpy.types.Object, scene: bpy.typ
     return plate
 
 
-def speak(plates: list[bpy.types.Object], phase: float) -> None:
+def speak(plates: list[bpy.types.Object], phase: float, palette: Palette) -> None:
     """Put a burst of speech at phase along the handset: ripples under one envelope, in the voice color at its peak."""
-    body, voice = linear("#0b509f"), linear("#74ffcf")
+    body, voice = linear(palette.body), linear(palette.voice)
     for i, plate in enumerate(plates):
         d = (i + 0.5) / PLATES - phase
         envelope = math.exp(-((d / 0.075) ** 2))
@@ -93,7 +124,7 @@ def speak(plates: list[bpy.types.Object], phase: float) -> None:
         shader["Base Color"].default_value = [a + (b - a) * mix for a, b in zip(body, voice)]
 
 
-def add_light(scene: bpy.types.Scene, location: tuple, size: tuple, power: float, color: str = "#ffffff") -> None:
+def add_light(scene: bpy.types.Scene, location: tuple, size: tuple, power: float, color: str) -> None:
     light = bpy.data.lights.new("light", "AREA")
     light.shape, light.energy, light.color = "RECTANGLE", power, linear(color)[:3]
     light.size, light.size_y = size
@@ -103,7 +134,9 @@ def add_light(scene: bpy.types.Scene, location: tuple, size: tuple, power: float
     scene.collection.objects.link(lamp)
 
 
-def render(path: Path, size: tuple[int, int], turn: tuple, lens: float, shift: tuple, roll: float = 0, quality: int = 96) -> None:
+def render(
+    path: Path, palette: Palette, size: tuple[int, int], turn: tuple, lens: float, shift: tuple, roll: float = 0, quality: int = 96
+) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -136,21 +169,13 @@ def render(path: Path, size: tuple[int, int], turn: tuple, lens: float, shift: t
     scene.camera.location, scene.camera.rotation_euler = (0, -12.6, 0), (math.pi / 2, math.radians(roll), 0)
     scene.collection.objects.link(scene.camera)
 
-    speak(plates, 0.438)
-    add_light(scene, (-5, -5, 8), (4, 1.8), 499, "#fff6ea")
-    add_light(scene, (7, -3, 3), (1.4, 6), 140)
-    add_light(scene, (-8, 1, -1), (1.2, 6), 100)
-    add_light(scene, (0, 6, 6), (7, 1.5), 166)
-    add_light(scene, (2, -6, -7), (7, 7), 87, "#87aac5")
-    add_light(scene, (3, 1, 6), (1, 7), 442, "#a7ffef")
-    add_light(scene, (-5, -2, 0), (0.4, 7), 203, "#cefffa")
-    add_light(scene, (3, -5, -3), (3, 1), 276, "#72f9e1")
-    add_light(scene, (-2, -7, 2), (0.3, 8), 120, "#dbf9ff")
-    add_light(scene, (-1, 2, -6), (4, 1.5), 416, "#64b4ff")
+    speak(plates, 0.438, palette)
+    for (location, area, power), color in zip(LAMPS, palette.lamps, strict=True):
+        add_light(scene, location, area, power, color)
 
     scene.world = bpy.data.worlds.new("world")
     sky = scene.world.node_tree.nodes["Background"].inputs
-    sky[0].default_value, sky[1].default_value = linear("#87aac5"), 0.46
+    sky[0].default_value, sky[1].default_value = linear(palette.sky), 0.46
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
 
@@ -158,7 +183,7 @@ def render(path: Path, size: tuple[int, int], turn: tuple, lens: float, shift: t
 if __name__ == "__main__":
     brand = Path(__file__).resolve().parent
     site = brand.parent / "site/public/assets"
-    render(brand / "social.webp", (1280, 640), (12, -22, 39), 35.5, (-0.249, -0.062))
-    render(brand / "cover.webp", (1920, 800), (-6, -18, 38), 67.22, (-0.436, -0.051))
-    render(site / "receiver.webp", (1240, 1160), (-2, -18, 42), 94, (-0.2, -0.02), roll=16, quality=82)
-    render(site / "receiver-end.webp", (800, 440), (-6, 18, -38), 64, (0.27, 0.09), roll=-14, quality=82)
+    render(brand / "social.webp", COBALT, (1280, 640), (12, -22, 39), 35.5, (-0.249, -0.062))
+    render(brand / "cover.webp", COBALT, (1920, 800), (-6, -18, 38), 67.22, (-0.436, -0.051))
+    render(site / "receiver.webp", RUST, (1240, 1160), (-2, -18, 42), 94, (-0.2, -0.02), roll=16, quality=82)
+    render(site / "receiver-end.webp", RUST, (800, 440), (-6, 18, -38), 64, (0.27, 0.09), roll=-14, quality=82)
