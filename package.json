@@ -40,7 +40,7 @@
     "extensions": [
       "./src/index.ts"
     ],
-    "image": "https://raw.githubusercontent.com/yannelli/pi-telnyx/main/docs/assets/og.png"
+    "image": "https://raw.githubusercontent.com/yannelli/pi-telnyx/main/brand/social.jpg"
   },
   "scripts": {
     "check": "tsc --noEmit",

@@ -1,21 +1,19 @@
 <p align="center">
-  <a href="https://yannelli.github.io/pi-telnyx/">
-    <img src="docs/assets/banner.svg" width="100%" alt="pi-telnyx: your agent can call you. A voice agent calls you, gives a TLDR, asks its questions, and sends the answers back to the pi coding agent.">
+  <a href="https://pi-telnyx.ryanyannelli.com/">
+    <img src="brand/cover.jpg" width="100%" alt="pi-telnyx: a close-up of a cobalt receiver with a mint band across its handle.">
   </a>
 </p>
 
 <h1 align="center">pi-telnyx: phone calls for pi and pi-rust coding agents</h1>
 
 <p align="center">
-  <b>Your agent can call you.</b> It gives you a spoken TLDR, asks what it needs to know, and gets the transcript back.
+  <b>Let your agent call you.</b> It gives you the short version, asks its questions, and gets back to work with your answers.
 </p>
 
 <p align="center">
-  <a href="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2BE4A7?labelColor=0A0F12"></a>
-  <a href="https://github.com/earendil-works/pi"><img alt="pi package" src="https://img.shields.io/badge/pi-package-E6984F?labelColor=0A0F12"></a>
-  <a href="https://github.com/yannelli/pi-rust"><img alt="Works with pi-rust" src="https://img.shields.io/badge/works%20with-pi--rust-DE5E28?labelColor=0A0F12"></a>
-  <a href="https://developers.telnyx.com/docs/inference/ai-assistants/no-code-voice-assistant"><img alt="Telnyx Voice AI" src="https://img.shields.io/badge/Telnyx-Voice%20AI-2BE4A7?labelColor=0A0F12"></a>
+  <a href="https://pi-telnyx.ryanyannelli.com/">Website</a> ·
+  <a href="https://github.com/yannelli/pi-telnyx/actions/workflows/ci.yml">CI</a> ·
+  <a href="LICENSE">MIT license</a>
 </p>
 
 <p align="center">
