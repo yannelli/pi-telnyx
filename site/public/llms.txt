@@ -1,0 +1,17 @@
+# pi-telnyx
+
+> An independent MIT-licensed extension by Ryan Yannelli for the pi and pi-rust coding agents. It adds a phone_call tool. A Telnyx voice agent calls you or a contact, delivers a short update, asks questions one at a time and reads the answers back. The coding agent receives the outcome and transcript. This is not an official Telnyx project.
+
+## Setup
+
+- [Quick start](https://pi-telnyx.ryanyannelli.com/#quick-start): install with `pi install git:github.com/yannelli/pi-telnyx`. In pi, run `/telnyx` and choose **Set up phone calls**.
+- Requirements: pi or pi-rust, a Telnyx account, a Telnyx API key and a Telnyx phone number to call from.
+- [How it works](https://pi-telnyx.ryanyannelli.com/#how-it-works): no server, webhook or public URL is needed. Background calls let pi work while waiting for the transcript.
+- [Sample call](https://pi-telnyx.ryanyannelli.com/#sample): an illustrative text conversation about a staging deploy, not a real call.
+- [FAQ](https://pi-telnyx.ryanyannelli.com/#faq): get consent before calling others. By default, numbers outside your contacts require confirmation. Telnyx bills for voice minutes and AI Assistant usage.
+
+## Reference
+
+- [Source](https://github.com/yannelli/pi-telnyx)
+- [README](https://github.com/yannelli/pi-telnyx/blob/main/README.md): commands, configuration and tool reference.
+- [Security](https://github.com/yannelli/pi-telnyx/blob/main/SECURITY.md): API key, call confirmations and transcripts.
