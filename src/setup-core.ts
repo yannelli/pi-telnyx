@@ -76,6 +76,11 @@ export function planTasks(plan: SetupPlan): SetupTask[] {
     tasks.push({ id: "agent", label: `Use the voice agent "${plan.agent.assistant.name}"` });
   }
 
+  const last = tasks[tasks.length - 1];
+  if (last && plan.agent.kind === "existing" && plan.agent.assistant.recordsCalls) {
+    last.note = [last.note, "It records calls. You can change that later under Voice and sound."].filter(Boolean).join(" ");
+  }
+
   const appId = agentAppId(plan.agent);
   const number = formatNumber(plan.number.phoneNumber);
   if (appId === undefined || plan.number.connectionId !== appId) {
@@ -122,7 +127,8 @@ export async function applyPlan(
     if (plan.agent.kind === "create") {
       chosen = await client.createAssistant(assistantTemplate(options));
     } else if (readiness(plan.agent.assistant) === "update") {
-      chosen = await client.updateAssistant(plan.agent.assistant.id, templateFields(plan.agent.assistant, options));
+      const { assistant } = plan.agent;
+      chosen = await client.updateAssistant(assistant.id, templateFields(assistant, { ...options, recorded: assistant.recordsCalls }));
     } else {
       chosen = plan.agent.assistant;
     }

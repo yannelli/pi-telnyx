@@ -4,6 +4,7 @@ import type { Assistant } from "./telnyx.ts";
 export const ASSISTANT_NAME = "pi-telnyx voice agent";
 export const VOICE_MODEL = "zai-org/GLM-5.3-Flash";
 export const TRANSCRIPTION_MODEL = "deepgram/flux";
+export const VOICE = "Telnyx.Ultra.Clara";
 
 const INSTRUCTIONS_TEMPLATE = `{{${INSTRUCTIONS_VARIABLE}}}`;
 const GREETING_TEMPLATE = `{{${GREETING_VARIABLE}}}`;
@@ -17,6 +18,8 @@ const HANGUP_DESCRIPTION =
 export interface TemplateOptions {
   agentName: string;
   ownerName?: string;
+  /** Inbound callers hear that the call is recorded. */
+  recorded?: boolean;
 }
 
 /** The body for POST /ai/assistants. Every call replaces the instructions and greeting with dynamic variables. */
@@ -32,9 +35,14 @@ export function assistantTemplate(options: TemplateOptions): Record<string, unkn
       [GREETING_VARIABLE]: fallbackGreeting(options),
     },
     enabled_features: ["telephony"],
+    voice_settings: { voice: VOICE },
     transcription: { model: TRANSCRIPTION_MODEL, language: "en" },
     tools: [{ type: "hangup", hangup: { description: HANGUP_DESCRIPTION } }],
     telephony_settings: {
+      // Telnyx records assistant calls unless told not to.
+      recording_settings: { enabled: false },
+      noise_suppression: "aicoustics",
+      noise_suppression_config: { family: "quail", size: "vf", enhancement_level: 0.8 },
       user_idle_timeout_secs: 40,
       voicemail_detection: {
         on_voicemail_detected: {
@@ -63,6 +71,11 @@ export function templateFields(assistant: Assistant, options: TemplateOptions): 
   };
 }
 
+/** The assistant's variables with a greeting that says whether inbound calls are recorded. */
+export function withRecordingNotice(assistant: Assistant, options: TemplateOptions): Record<string, unknown> {
+  return { ...assistant.dynamicVariables, [GREETING_VARIABLE]: fallbackGreeting(options) };
+}
+
 export function isBriefable(assistant: Assistant): boolean {
   return assistant.instructions.includes(INSTRUCTIONS_TEMPLATE);
 }
@@ -83,5 +96,6 @@ function fallbackInstructions(options: TemplateOptions): string {
 
 function fallbackGreeting(options: TemplateOptions): string {
   const owner = options.ownerName ? ` for ${options.ownerName}` : "";
-  return `Hi, this is ${options.agentName}, an AI assistant${owner}. This line only makes outbound calls.`;
+  const recorded = options.recorded ? " This call is recorded." : "";
+  return `Hi, this is ${options.agentName}, an AI assistant${owner}.${recorded} This line only makes outbound calls.`;
 }

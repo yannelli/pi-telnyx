@@ -1,19 +1,22 @@
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { matchesKey } from "@earendil-works/pi-tui";
 import type { CallConfig } from "../config.ts";
+import type { AgentCheck } from "../setup.ts";
 import type { CallEntry } from "../store.ts";
+import type { VoiceService } from "../voice-service.ts";
 import { ContactsScreen } from "./contacts.ts";
 import { HistoryScreen } from "./history.ts";
 import { HomeScreen } from "./home.ts";
 import { MAX_CARD_WIDTH, card, type Hint, type KeysLike, type ThemeLike, type Tone } from "./kit.ts";
 import type { LiveCall } from "./live.ts";
 import { SettingsScreen } from "./settings.ts";
+import { VoiceScreen } from "./voice.ts";
 
 /** What the manager asks the command to do after it closes. */
 export type ManagerAction = { kind: "close" } | { kind: "setup" } | { kind: "test" } | { kind: "hangup"; callId: string };
 
-/** A screen to open on top of home, for /telnyx contacts, history, and settings. */
-export type InitialScreen = "contacts" | "history" | "settings";
+/** A screen to open on top of home, for /telnyx contacts, history, voice, and settings. */
+export type InitialScreen = "contacts" | "history" | "voice" | "settings";
 
 export interface ManagerPorts {
   config: CallConfig;
@@ -22,8 +25,10 @@ export interface ManagerPorts {
   live(): LiveCall[];
   saveConfig(config: CallConfig): Promise<void>;
   clearHistory(): Promise<void>;
-  /** Checks the voice agent against Telnyx. Resolves to a problem, or undefined when it is ready. */
-  verify(): Promise<string | undefined>;
+  /** Checks the voice agent against Telnyx. */
+  verify(): Promise<AgentCheck>;
+  /** Undefined until setup has saved a key and a voice agent. */
+  voice: VoiceService | undefined;
 }
 
 export interface ScreenContext {
@@ -36,6 +41,8 @@ export interface ScreenContext {
   flash(text: string, tone?: Tone): void;
   /** Saves the config and flashes the result. */
   save(change: (config: CallConfig) => void, message: string): void;
+  /** Goes back from `screen` after async work, if it is still open. */
+  leave(screen: Screen): void;
 }
 
 export type ScreenResult = { kind: "push"; screen: Screen } | { kind: "pop" } | { kind: "close"; action: ManagerAction };
@@ -48,6 +55,8 @@ export interface Screen {
   handle(data: string): ScreenResult | undefined;
   /** Called when the screen above it pops, so it can refresh its rows. */
   resume?(): void;
+  /** Called when the screen is popped or the manager closes. */
+  close?(): void;
 }
 
 export interface Renderer {
@@ -88,10 +97,16 @@ export class Manager {
           (error: unknown) => this.#flash(`Could not save: ${(error as Error).message}`, "error"),
         );
       },
+      leave: (screen) => {
+        if (this.screen !== screen) return;
+        this.#pop();
+        this.#tui.requestRender();
+      },
     };
     this.#stack.push(new HomeScreen(this.#context));
     if (initial === "contacts") this.#stack.push(new ContactsScreen(this.#context));
     else if (initial === "history") this.#stack.push(new HistoryScreen(this.#context));
+    else if (initial === "voice" && ports.voice) this.#stack.push(new VoiceScreen(this.#context, ports.voice));
     else if (initial === "settings") this.#stack.push(new SettingsScreen(this.#context));
     // Live calls show a running clock.
     this.#liveTimer = setInterval(() => {
@@ -123,8 +138,7 @@ export class Manager {
       this.#stack.push(result.screen);
     } else if (result?.kind === "pop") {
       if (this.#stack.length === 1) return this.#close({ kind: "close" });
-      this.#stack.pop();
-      this.screen.resume?.();
+      this.#pop();
     } else if (result?.kind === "close") {
       return this.#close(result.action);
     }
@@ -132,10 +146,16 @@ export class Manager {
   }
 
   dispose(): void {
+    for (const screen of this.#stack) screen.close?.();
     if (this.#liveTimer) clearInterval(this.#liveTimer);
     if (this.#noticeTimer) clearTimeout(this.#noticeTimer);
     this.#liveTimer = undefined;
     this.#noticeTimer = undefined;
+  }
+
+  #pop(): void {
+    this.#stack.pop()?.close?.();
+    this.screen.resume?.();
   }
 
   #flash(text: string, tone: Tone): void {

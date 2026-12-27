@@ -1,4 +1,5 @@
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
+import type { Assistant } from "../src/telnyx.ts";
 import type { KeysLike, ThemeLike } from "../src/ui/kit.ts";
 
 /** Raw terminal input for the keys the UI reads. */
@@ -48,4 +49,30 @@ export function type(target: { handleInput(data: string): void }, value: string)
 
 export async function flush(): Promise<void> {
   for (let index = 0; index < 6; index++) await new Promise((resolve) => setImmediate(resolve));
+}
+
+/** An assistant pi can brief, as setup would leave it. */
+export function assistant(overrides: Partial<Assistant> = {}): Assistant {
+  return {
+    id: "assistant-1",
+    name: "pi-telnyx voice agent",
+    instructions: "{{call_instructions}}",
+    greeting: "{{call_greeting}}",
+    texmlAppId: "app-1",
+    dynamicVariables: {},
+    recordsCalls: false,
+    settings: {
+      voice_settings: { voice: "Telnyx.Ultra.Clara" },
+      telephony_settings: {
+        default_texml_app_id: "app-1",
+        noise_suppression: "aicoustics",
+        noise_suppression_config: { family: "quail", size: "vf", enhancement_level: 0.8 },
+        recording_settings: { enabled: false },
+        user_idle_timeout_secs: 40,
+      },
+      transcription: { model: "deepgram/flux", language: "en" },
+      interruption_settings: {},
+    },
+    ...overrides,
+  };
 }

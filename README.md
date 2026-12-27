@@ -95,6 +95,7 @@ Call Grace at +15559870000 and ask whether the staging database can be reset ton
 - **The call, live, above the editor.** While a call runs, a widget shows the running clock, a moving waveform, and the last thing said. Esc hangs up a call pi waits on. Background calls end with `/telnyx hangup`.
 - **A confirm card, not a yes/no box.** Before pi calls a number outside your contacts, it shows who, why, the TLDR, and each question. Press <kbd>enter</kbd> to call, <kbd>s</kbd> to call and save the number as a contact, or <kbd>esc</kbd> to stop.
 - **Results you can read at a glance.** The tool row shows the outcome, the length, how the call ended, and the recap. <kbd>ctrl</kbd>+<kbd>o</kbd> expands it to the questions and the full transcript.
+- **Voice and sound.** `/telnyx voice` picks the voice, plays a sample of it, and sets its speed, noise cancelling, background sound, recording, and how the voice agent takes turns.
 - **Recent calls.** The manager keeps the last 50 calls with their transcripts in an owner-only file. Turn this off in Settings.
 - **Terminal-native.** It uses your pi theme in truecolor or 256 colors, your keybindings, clickable OSC 8 links to the Telnyx portal, and a "waiting for you" program status while a dialog is open.
 - **Reduced motion.** With `PI_REDUCED_MOTION=1`, the waveform and the spinners stand still. The SVG images in this README honor `prefers-reduced-motion`.
@@ -159,9 +160,23 @@ The result starts with one of these outcomes, then lists the questions and the t
 | `/telnyx test` | Calls you now, without blocking pi |
 | `/telnyx contacts` | Add, edit, or delete contacts |
 | `/telnyx history` | Recent calls and their transcripts |
+| `/telnyx voice` | Voice, noise cancelling, recording, and turn taking |
 | `/telnyx settings` | Confirmations, call length, ring time, voicemail, history |
 | `/telnyx hangup` | Hangs up a call in progress |
 | `/telnyx status` | Checks the setup. In RPC mode it prints the check as text. |
+
+## Voice and sound
+
+`/telnyx voice` edits the voice agent in your Telnyx account. Changes collect in the terminal until you press <kbd>s</kbd>, then go to Telnyx in one update. It shows only the settings the current voice supports.
+
+| Group | Settings |
+| --- | --- |
+| Voice | Voice, with search and samples. Speed and expressive speech for Telnyx Ultra. Speed, stability, similarity, style, speaker boost, and key for ElevenLabs. Language boost for MiniMax. |
+| Sound | Noise cancelling with ai-coustics, Krisp, or DeepFilterNet, its strength, and background sound |
+| Recording | On or off, details to silence, tracks, and file type |
+| Conversation | Interruptions, how long it waits before replying, silence limits, speech-to-text model, language, and words to expect |
+
+**Recording is off** on the voice agent that setup creates. Telnyx turns it on for assistants by default, so an assistant you already had may record. When a call is recorded, the greeting tells everyone but you. Recent calls can then play the recording or delete it from Telnyx. Samples and recordings play through `afplay` on macOS, or `ffplay`, `mpv`, or `mpg123`.
 
 ## Configuration
 
@@ -254,7 +269,11 @@ Telnyx bills each call for voice minutes and for AI Assistant usage. Rates depen
 
 ### Can I use a different voice, language, or model?
 
-Yes. Change them on the assistant in the Telnyx portal. pi-telnyx sets only the instructions, the greeting, and two fallback variables, so your other settings stay.
+Yes. Run `/telnyx voice` to pick a voice and the language it listens for. Change the language model on the assistant in the Telnyx portal.
+
+### Are calls recorded?
+
+Not unless you turn it on under `/telnyx voice`. An assistant you made earlier may already record, since Telnyx records assistant calls by default. pi-telnyx checks before each call, and tells everyone but you when a call is recorded. Transcripts are always kept, since that is how pi gets the answers.
 
 ### Is this an official Telnyx project?
 

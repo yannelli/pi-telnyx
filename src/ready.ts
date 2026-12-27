@@ -32,6 +32,9 @@ export async function loadReady(paths: ConfigPaths): Promise<Ready | { error: st
 
 export async function dial(ready: Ready, target: Target, brief: CallBrief): Promise<CallRecord> {
   const { config, client } = ready;
+  // Read for every call, since recording can also be turned on in the Telnyx portal.
+  const assistant = await client.getAssistant(config.assistantId);
+  if (!assistant) throw new Error("the voice agent no longer exists. Ask the user to run /telnyx setup.");
   const variables = buildVariables({
     ...brief,
     agentName: config.agentName,
@@ -39,8 +42,9 @@ export async function dial(ready: Ready, target: Target, brief: CallBrief): Prom
     calleeName: target.name,
     calleeIsOwner: target.isOwner,
     maxMinutes: config.maxMinutes,
+    recorded: assistant.recordsCalls,
   });
-  return startCall({
+  const call = await startCall({
     client,
     assistantId: config.assistantId,
     texmlAppId: config.texmlAppId,
@@ -53,6 +57,8 @@ export async function dial(ready: Ready, target: Target, brief: CallBrief): Prom
     maxMinutes: config.maxMinutes,
     voicemail: config.voicemail,
   });
+  if (assistant.recordsCalls) call.recorded = true;
+  return call;
 }
 
 /** A Telnyx failure as the pi agent should read it. Auth failures point at setup instead of the raw response. */

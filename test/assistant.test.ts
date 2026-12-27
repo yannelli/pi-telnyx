@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assistantTemplate, hasBriefableGreeting, isBriefable, templateFields } from "../src/assistant.ts";
 import type { Assistant } from "../src/telnyx.ts";
+import { assistant } from "./ui-helpers.ts";
 
-const existing: Assistant = {
-  id: "assistant-1",
+const existing: Assistant = assistant({
   name: "Front desk",
   instructions: "You answer calls for Acme.",
   greeting: "Hi, Acme here.",
-  dynamicVariables: { office_hours: "9 to 5" },
-};
+  dynamicVariables: { office_hours: "9 to 5", desk: 4 },
+});
 
 describe("assistantTemplate", () => {
   it("reads the call script from dynamic variables and can hang up", () => {
@@ -21,6 +21,12 @@ describe("assistantTemplate", () => {
     const fallbacks = body.dynamic_variables as Record<string, string>;
     assert.match(fallbacks.call_greeting ?? "", /AI assistant for Ada/);
     assert.match(fallbacks.call_instructions ?? "", /does not take requests/);
+  });
+
+  it("turns recording off, which Telnyx leaves on by default", () => {
+    const telephony = assistantTemplate({ agentName: "Pi" }).telephony_settings as Record<string, unknown>;
+    assert.deepEqual(telephony.recording_settings, { enabled: false });
+    assert.equal(telephony.noise_suppression, "aicoustics");
   });
 });
 

@@ -7,15 +7,9 @@ import { configPaths, defaultConfig, loadApiKey, loadConfig, type ConfigPaths } 
 import { applyPlan, planTasks, readiness, type SetupPlan, type TaskState } from "../src/setup-core.ts";
 import { TelnyxClient, type Assistant } from "../src/telnyx.ts";
 import { mockTelnyx, type MockTelnyx } from "./mock-telnyx.ts";
+import { assistant } from "./ui-helpers.ts";
 
-const ready: Assistant = {
-  id: "assistant-ready",
-  name: "Desk",
-  instructions: "{{call_instructions}}",
-  greeting: "{{call_greeting}}",
-  texmlAppId: "app-ready",
-  dynamicVariables: {},
-};
+const ready: Assistant = assistant({ id: "assistant-ready", name: "Desk", texmlAppId: "app-ready" });
 
 function plan(overrides: Partial<SetupPlan> = {}): SetupPlan {
   return {

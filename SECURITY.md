@@ -14,5 +14,5 @@ Open a [private security advisory](https://github.com/yannelli/pi-telnyx/securit
 ## What it does not protect
 
 - **What the model puts in a call.** The pi agent writes the TLDR, the questions, and the context. Anything in them can be spoken to the callee. Keep secrets out of the context you give pi, and review the confirm dialog.
-- **What Telnyx stores.** Telnyx keeps call records, transcripts, and recordings according to the assistant's privacy settings. See the assistant's `privacy_settings` and `telephony_settings.recording_settings` in the Telnyx portal.
+- **What Telnyx stores.** Telnyx keeps call records and transcripts according to the assistant's `privacy_settings` in the Telnyx portal. It keeps recordings when recording is on in `/telnyx voice`. Setup creates the voice agent with recording off, but Telnyx records by default, so an assistant you already had may record. pi-telnyx reads that setting before each call and has the greeting tell everyone but you.
 - **Inbound calls.** The caller ID number reaches the same voice agent when someone calls it back. That agent tells callers the line only places calls and hangs up.

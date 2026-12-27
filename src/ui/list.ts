@@ -7,6 +7,8 @@ export interface Row {
   label: string;
   /** Muted text after the label. */
   detail?: string;
+  /** Printed above the row, where a group starts. */
+  heading?: string;
   tag?: { text: string; tone: Tone };
 }
 
@@ -69,6 +71,7 @@ export class ListView {
     for (let position = start; position < end; position++) {
       const item = this.rows[position];
       if (!item) continue;
+      if (item.heading) lines.push(...(position > start ? [""] : []), theme.fg("accent", item.heading));
       const chosen = position === this.index;
       const cursor = chosen ? theme.fg("accent", "▸ ") : "  ";
       const text = singleLine(item.label);

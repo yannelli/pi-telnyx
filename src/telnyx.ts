@@ -1,4 +1,27 @@
 /** Minimal Telnyx REST v2 client. Endpoints and shapes: docs/telnyx-api.md. */
+import {
+  describeError,
+  list,
+  parseJson,
+  record,
+  text,
+  toAssistant,
+  toConversation,
+  toMessage,
+  toRecording,
+  toVoice,
+  unwrap,
+  type Assistant,
+  type CallQuality,
+  type CallStatus,
+  type Conversation,
+  type ConversationMessage,
+  type PhoneNumber,
+  type Recording,
+  type Voice,
+} from "./shapes.ts";
+
+export type * from "./shapes.ts";
 
 export class TelnyxError extends Error {
   override name = "TelnyxError";
@@ -21,48 +44,6 @@ export interface DialRequest {
   timeLimitSecs: number;
   ringSeconds: number;
   voicemail: boolean;
-}
-
-export interface CallStatus {
-  isAlive: boolean;
-  endTime?: string;
-  durationSecs?: number;
-}
-
-export interface Conversation {
-  id: string;
-  createdAt: string;
-  metadata: Record<string, unknown>;
-}
-
-export interface ConversationMessage {
-  role: "user" | "assistant" | "tool";
-  text: string;
-  at?: string;
-}
-
-export interface CallQuality {
-  endReason?: string;
-  durationMs?: number;
-  userTurns?: number;
-  assistantTurns?: number;
-  endedAt?: string;
-}
-
-export interface Assistant {
-  id: string;
-  name: string;
-  instructions: string;
-  greeting?: string;
-  texmlAppId?: string;
-  dynamicVariables: Record<string, string>;
-}
-
-export interface PhoneNumber {
-  id: string;
-  phoneNumber: string;
-  connectionId?: string;
-  connectionName?: string;
 }
 
 export interface TelnyxClientOptions {
@@ -217,6 +198,38 @@ export class TelnyxClient {
     return updated;
   }
 
+  /** GET /text-to-speech/voices. ElevenLabs voices are missing, since Telnyx lists them only with an ElevenLabs key. */
+  async listVoices(signal?: AbortSignal): Promise<Voice[]> {
+    const voices = record(await this.#request("GET", "/text-to-speech/voices", { signal })).voices;
+    return (Array.isArray(voices) ? voices : []).map(toVoice).filter((item): item is Voice => item !== undefined);
+  }
+
+  /** POST /text-to-speech/speech. Returns MP3 audio. */
+  async speak(voice: string, words: string, signal?: AbortSignal): Promise<Uint8Array> {
+    const body = record(
+      await this.#request("POST", "/text-to-speech/speech", { body: { voice, text: words, output_type: "base64_output" }, signal }),
+    );
+    const audio = text(body.base64_audio) ?? text(record(body.data).base64_audio);
+    if (!audio) throw new TelnyxError("Telnyx returned no audio for this voice.", 200);
+    return Buffer.from(audio, "base64");
+  }
+
+  /** GET /recordings for one call. Undefined until Telnyx has finished the file, or when the call was not recorded. */
+  async findRecording(callId: string, signal?: AbortSignal): Promise<Recording | undefined> {
+    const body = await this.#request("GET", "/recordings", { query: { "filter[call_control_id]": callId }, signal });
+    return list(body).map(toRecording).find((item) => item !== undefined);
+  }
+
+  /** DELETE /recordings/{id}. A recording that is already gone is not an error. */
+  async deleteRecording(id: string, signal?: AbortSignal): Promise<void> {
+    try {
+      await this.#request("DELETE", `/recordings/${segment(id)}`, { signal });
+    } catch (error) {
+      if (error instanceof TelnyxError && error.status === 404) return;
+      throw error;
+    }
+  }
+
   async listPhoneNumbers(signal?: AbortSignal): Promise<PhoneNumber[]> {
     const body = await this.#request("GET", "/phone_numbers", { query: { "page[size]": 250 }, signal });
     return list(body)
@@ -294,82 +307,5 @@ function withTimeout(outer: AbortSignal | undefined, ms: number): { signal: Abor
       clearTimeout(timer);
       outer?.removeEventListener("abort", onAbort);
     },
-  };
-}
-
-function parseJson(raw: string): unknown {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
-}
-
-function describeError(body: unknown, raw: string): { code?: string; detail: string } {
-  const errors = record(body).errors;
-  if (Array.isArray(errors) && errors.length > 0) {
-    const first = record(errors[0]);
-    const parts = [text(first.title), text(first.detail)].filter(Boolean);
-    return { code: text(first.code), detail: parts.join(": ") || "request failed" };
-  }
-  const detail = record(body).detail;
-  if (Array.isArray(detail) && detail.length > 0) {
-    const first = record(detail[0]);
-    const where = Array.isArray(first.loc) ? first.loc.join(".") : "";
-    return { detail: [where, text(first.msg)].filter(Boolean).join(": ") || "validation failed" };
-  }
-  if (typeof detail === "string") return { detail };
-  return { detail: raw.slice(0, 200) || "request failed" };
-}
-
-function unwrap(body: unknown): unknown {
-  const data = record(body).data;
-  return typeof data === "object" && data !== null && !Array.isArray(data) ? data : body;
-}
-
-function list(body: unknown): unknown[] {
-  const data = record(body).data;
-  return Array.isArray(data) ? data : [];
-}
-
-function record(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && value !== "" ? value : undefined;
-}
-
-function toConversation(value: unknown): Conversation | undefined {
-  const item = record(value);
-  const id = text(item.id);
-  if (!id) return undefined;
-  return { id, createdAt: text(item.created_at) ?? "", metadata: record(item.metadata) };
-}
-
-function toMessage(value: unknown): ConversationMessage | undefined {
-  const item = record(value);
-  const role = item.role;
-  if (role !== "user" && role !== "assistant" && role !== "tool") return undefined;
-  const body = text(item.text)?.trim();
-  if (!body) return undefined;
-  return { role, text: body, at: text(item.sent_at) ?? text(item.created_at) };
-}
-
-function toAssistant(value: unknown): Assistant | undefined {
-  const item = record(value);
-  const id = text(item.id);
-  if (!id) return undefined;
-  const dynamicVariables: Record<string, string> = {};
-  for (const [key, variable] of Object.entries(record(item.dynamic_variables))) {
-    if (typeof variable === "string") dynamicVariables[key] = variable;
-  }
-  return {
-    id,
-    name: text(item.name) ?? id,
-    instructions: typeof item.instructions === "string" ? item.instructions : "",
-    greeting: text(item.greeting),
-    texmlAppId: text(record(item.telephony_settings).default_texml_app_id),
-    dynamicVariables,
   };
 }

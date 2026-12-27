@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- `/telnyx voice`: change the voice, speed, noise cancelling, background sound, recording, interruptions, silence limits, and speech-to-text from the terminal, saved to Telnyx in one update.
+- Search the Telnyx voices and hear a sample before picking one.
+- Play or delete a call's recording in Recent calls.
+- Recording is now off on the voice agent that setup creates. Telnyx turns it on when it is not set.
+- The greeting says "This call is recorded" to everyone but you when it is.
+
 ## [0.1.0] - 2026-12-26
 
 - `phone_call` tool: calls you, a contact, or an E.164 number through Telnyx, gives a TLDR, asks up to 8 questions, and returns the outcome and the transcript.

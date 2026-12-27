@@ -4,7 +4,7 @@ import { defaultConfig, type CallConfig } from "../src/config.ts";
 import type { CallEntry } from "../src/store.ts";
 import type { LiveCall } from "../src/ui/live.ts";
 import { Manager, type ManagerAction, type ManagerPorts } from "../src/ui/manager.ts";
-import { KEY, flush, keys, plainTheme, renderer, text, type, widest } from "./ui-helpers.ts";
+import { KEY, assistant, flush, keys, plainTheme, renderer, text, type, widest } from "./ui-helpers.ts";
 
 function configured(): CallConfig {
   return {
@@ -54,7 +54,8 @@ function open(config: CallConfig, extra: Partial<ManagerPorts> = {}): Harness {
       saved.push(structuredClone(next));
     },
     clearHistory: async () => {},
-    verify: async () => undefined,
+    verify: async () => ({ assistant: assistant() }),
+    voice: undefined,
     ...extra,
   };
   const manager = new Manager(ports, renderer, plainTheme, keys, (action) => actions.push(action));
@@ -88,7 +89,7 @@ describe("Manager home", () => {
   });
 
   it("reports a voice agent that Telnyx says is broken", async () => {
-    const { manager } = open(configured(), { verify: async () => "The voice agent no longer exists in Telnyx. Run setup again." });
+    const { manager } = open(configured(), { verify: async () => ({ problem: "The voice agent no longer exists in Telnyx. Run setup again." }) });
     await flush();
     const screen = text(manager.render(100));
     assert.match(screen, /✕ needs attention/);
