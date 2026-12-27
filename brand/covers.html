@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Capture main at 1× in Chromium for cover.jpg (1920×800), then open #social for social.jpg (1280×640). -->
+<!-- Capture main at 1× in Chromium for cover.jpg (1920×800). Open #social for social.jpg and, with a dark color scheme, #site for site/public/assets/social.jpg (both 1280×640). -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -29,7 +29,7 @@
 
     main::before, main::after { content: ""; position: absolute; }
     main::before { inset: 0; background: url("cover.webp") center / cover; }
-    main::after { top: 88px; left: 100px; width: 114px; aspect-ratio: 1; background: url("mark.svg") center / contain; filter: brightness(0) invert(1); }
+    main::after { top: 88px; left: 99px; width: 114px; aspect-ratio: 1; background: url("mark.svg") center / contain; filter: brightness(0) invert(1); }
 
     h1, p {
       position: absolute;
@@ -42,20 +42,31 @@
     h1 { left: 88px; bottom: 114px; font-size: 172px; font-weight: 540; letter-spacing: -0.042em; }
     p { display: none; }
 
-    main:target { width: 1280px; height: 640px; }
-    main:target::before {
+    main:is(:target, :has(:target)) { width: 1280px; height: 640px; }
+    main:is(:target, :has(:target))::before {
       background:
         url("social.webp") center / cover,
         radial-gradient(ellipse 221px 48px at 74% 92%, #00030bf2 3%, #00051378 51%, transparent);
     }
-    main:target::after { left: 68px; top: 60px; width: 67px; }
-    main:target h1 { left: 60px; bottom: 129px; font-size: 112px; }
-    main:target p { display: block; left: 65px; bottom: 63px; font-size: 31px; font-weight: 440; letter-spacing: -0.026em; }
+    main:is(:target, :has(:target))::after { left: 67px; top: 60px; width: 67px; }
+    main:is(:target, :has(:target)) h1 { left: 60px; bottom: 129px; font-size: 112px; }
+    main:is(:target, :has(:target)) p { display: block; left: 65px; bottom: 63px; font-size: 31px; font-weight: 440; letter-spacing: -0.026em; }
+
+    /* The website has its own colors. */
+    main:has(#site:target) {
+      background:
+        radial-gradient(ellipse 50% 82% at 76% 34%, #4a2411, transparent 78%),
+        radial-gradient(ellipse 68% 77% at 92% 100%, #080302, transparent),
+        linear-gradient(145deg, #21150e, #110a06 80%);
+      color: #f8eee5;
+    }
+    main:has(#site:target)::before { background: url("../site/public/assets/receiver.webp") right bottom / auto 108% no-repeat; }
+    main:has(#site:target)::after { background-image: url("../site/public/assets/mark.svg"); filter: none; }
   </style>
 </head>
 <body>
   <main id="social">
-    <h1>pi-telnyx</h1>
+    <h1 id="site">pi-telnyx</h1>
     <p>Phone calls for your coding agent</p>
   </main>
 </body>
