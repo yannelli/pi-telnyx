@@ -27,6 +27,8 @@ Setup sends `voice_settings.voice` from `GET /text-to-speech/voices`. The Telnyx
 
 An existing assistant is updated with `POST /ai/assistants/{id}` and only `instructions`, `greeting`, and `dynamic_variables` (its own variables plus the two fallbacks). A sent `tools` array would replace its tools.
 
+Changing **AI disclosure** or **Recording notice** changes the outgoing `call_greeting` per call. On closing the manager, pi-telnyx reads the latest assistant and sends one [assistant update](https://developers.telnyx.com/api-reference/assistants/update-an-assistant) with `dynamic_variables` only if the incoming greeting differs. It preserves the other variables and checks the returned greeting. This does not change `recording_settings`. Read the update and [dynamic variables](https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables) references on 2026-12-27.
+
 On TeXML, the call hangs up when the assistant stops, because nothing follows `<Connect><AIAssistant>` in the default document ([Attach an AI Assistant to a call](https://developers.telnyx.com/docs/voice/programmable-voice/ai-assistant-start)).
 
 ## Following a call without webhooks

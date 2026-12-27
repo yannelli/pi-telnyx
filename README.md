@@ -141,7 +141,7 @@ sequenceDiagram
 
 - **One voice agent, briefed per call.** The Telnyx AI Assistant's instructions are `{{call_instructions}}` and its greeting is `{{call_greeting}}`. Each call fills both with [dynamic variables](https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables), so one assistant handles every call and every update to the call script ships with the extension.
 - **No webhooks and no public URL.** The extension polls the Telnyx REST API for the call status, the conversation messages, and the [call quality record](https://developers.telnyx.com/docs/inference/ai-insights/call-quality), which Telnyx writes when the call ends. It works behind NAT, on a laptop, and over SSH.
-- **A call script for the phone.** The voice agent confirms it is a good time, gives the TLDR in two or three sentences, asks one question per turn, asks one follow-up when an answer is vague, recaps the answers, and hangs up with its hangup tool. Third parties hear that it is an AI assistant and who it calls for.
+- **A call script for the phone.** The voice agent confirms it is a good time, gives the TLDR in two or three sentences, asks one question per turn, asks one follow-up when an answer is vague, recaps the answers, and hangs up with its hangup tool. By default, third parties hear that it is an AI assistant and who it calls for.
 - **Questions during the call.** If you turn it on, the voice agent can ask pi what it does not know while the person waits. See [Ask pi during a call](#ask-pi-during-a-call).
 - **Answers from the recap.** The voice agent reads the answers back before it hangs up, and the person can correct them. pi reads the answers from that recap in the transcript, so the extension makes no extra model call.
 - **Low latency on the line.** Setup uses the Telnyx defaults for voice: `zai-org/GLM-5.3-Flash` to talk and `deepgram/flux` to transcribe, with end-of-turn detection that waits for the person to finish. See [Choosing models](https://developers.telnyx.com/docs/inference/ai-assistants/choosing-models).
@@ -194,7 +194,7 @@ A question from anyone but you reaches pi marked as a question, not an instructi
 | `/telnyx model` | The main model and a backup |
 | `/telnyx incoming` | Limits and spam checks for people who call the number |
 | `/telnyx cost` | Cost per minute and per call, and how fast the voice agent replies |
-| `/telnyx settings` | Confirmations, call length, ring time, voicemail, history, asking pi |
+| `/telnyx settings` | Confirmations, call greetings, call length, ring time, voicemail, history, asking pi |
 | `/telnyx hangup` | Hangs up a call in progress |
 | `/telnyx status` | Checks the setup. In RPC mode it prints the check as text. |
 
@@ -213,7 +213,16 @@ The voices come from your Telnyx account each time. Telnyx does not list ages, s
 
 Noise cancelling starts at 50% on the voice agent that setup creates. Telnyx's own default is 80%, which can clip quiet speech.
 
-**Recording is off** on the voice agent that setup creates. Telnyx turns it on for assistants by default, so an assistant you already had may record. When a call is recorded, the greeting tells everyone but you. Recent calls can then play the recording or delete it from Telnyx. Samples and recordings play through `afplay` on macOS, or `ffplay`, `mpv`, or `mpg123`.
+**Recording is off** on the voice agent that setup creates. Telnyx turns it on for assistants by default, so an assistant you already had may record. Recent calls can play a recording or delete it from Telnyx. Samples and recordings play through `afplay` on macOS, or `ffplay`, `mpv`, or `mpg123`.
+
+### Call greetings
+
+In `/telnyx settings`, use ← or → to change either switch. Both are on by default.
+
+- **AI disclosure** adds “an AI assistant” to the introduction.
+- **Recording notice** adds “This call is recorded” when Telnyx records the call. To change recording itself, use `/telnyx voice`.
+
+These settings apply to calls to other people and to the greeting for incoming calls. Calls to you skip both notices. Close `/telnyx` to update the incoming greeting on Telnyx. Editing the JSON file alone changes outgoing calls only.
 
 ## Model
 
@@ -280,6 +289,8 @@ Setup and the manager write these files, so you rarely edit them by hand.
 | `voicemail` | `true` | Detect answering machines and leave a short message |
 | `keepHistory` | `true` | Keep the last 50 calls and transcripts for Recent calls |
 | `askPi` | `false` | The voice agent can ask pi questions during a call |
+| `discloseAI` | `true` | Introduce the voice agent as an AI assistant |
+| `announceRecording` | `true` | Announce recording in the greeting when recording is on |
 | `sayOwner` | `false` | People who call the number hear whose assistant it is |
 | `agentName` | `Pi` | The name the voice agent gives on calls |
 | `contacts` | `{}` | Names pi can call without a number, and without a confirm dialog |
@@ -290,7 +301,7 @@ To change the voice, the language, or the models, edit the assistant in the [Tel
 ## Safety and cost
 
 - **You approve unknown numbers.** With the default `confirmCalls`, pi shows the number, the TLDR, and the questions, and calls only after you confirm. In print and JSON modes, where pi has no dialog, calls to unlisted numbers are refused.
-- **The voice agent says it is an AI.** Its greeting to anyone but you says it is an AI assistant and who it calls for, and it confirms if asked.
+- **The voice agent answers direct questions.** Even with both [greeting notices](#call-greetings) off, the agent answers honestly if the person asks whether it is an AI or whether the call is recorded.
 - **Emergency numbers are refused.** Short numbers such as 911 or 112 are not valid E.164 numbers, and the tool guidelines tell the agent never to call emergency services.
 - **Calls cost money.** Telnyx bills each call for voice minutes and AI Assistant usage. See [Telnyx pricing](https://telnyx.com/pricing). `maxMinutes` caps each call.
 - **Get consent for automated calls.** In the US, the FCC ruled in February 2024 that AI-generated voices count as "artificial" voices under the TCPA, so these calls need the prior express consent of the person called ([FCC 24-17](https://www.fcc.gov/document/fcc-confirms-tcpa-applies-ai-technologies-generate-human-voices)). Call people who agreed to hear from your agent, and check the rules where you and they live.
@@ -347,7 +358,7 @@ Yes. Run `/telnyx voice` to pick a voice and the language it listens for. Change
 
 ### Are calls recorded?
 
-Not unless you turn it on under `/telnyx voice`. An assistant you made earlier may already record, since Telnyx records assistant calls by default. pi-telnyx checks before each call, and tells everyone but you when a call is recorded. Transcripts are always kept, since that is how pi gets the answers.
+Not unless you turn it on under `/telnyx voice`. An assistant you made earlier may already record, since Telnyx records assistant calls by default. pi-telnyx checks before each call. The [recording notice](#call-greetings) is a separate setting. Transcripts are always kept, since that is how pi gets the answers.
 
 ### Is this an official Telnyx project?
 
