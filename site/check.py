@@ -83,6 +83,10 @@ class Delivery(unittest.TestCase):
             self.assertIn(INSTALL, text)
             self.assertIn("/telnyx", text)
 
+    def test_no_analytics_injection(self):
+        headers = (SITE / "_headers").read_text()
+        self.assertRegex(headers, r"(?m)^  Cache-Control: .*\bno-transform\b")
+
     def test_not_found(self):
         self.assertIn("/", self.error.values("a", "href"))
         self.assertIn("noindex", self.error.values("meta", "content"))
