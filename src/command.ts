@@ -8,14 +8,17 @@ import { lostTrack, type Runtime } from "./runtime.ts";
 import { telnyxSetupService } from "./setup-core.ts";
 import { runDialogSetup, statusLines, verifyAgent } from "./setup.ts";
 import { forgetCalls, loadStore } from "./store.ts";
+import { TelnyxClient } from "./telnyx.ts";
 import { openManager, type InitialScreen, type ManagerPorts } from "./ui/manager.ts";
 import { openSetupWizard, type WizardResult } from "./ui/wizard.ts";
+import { telnyxVoiceService } from "./voice-service.ts";
 
 const SUBCOMMANDS = [
   { value: "setup", label: "setup", description: "Guided setup: key, voice agent, caller ID" },
   { value: "test", label: "test", description: "Call yourself now" },
   { value: "contacts", label: "contacts", description: "Add, edit, or delete contacts" },
   { value: "history", label: "history", description: "Recent calls and their transcripts" },
+  { value: "voice", label: "voice", description: "Voice, noise cancelling, and recording" },
   { value: "settings", label: "settings", description: "Confirmations, call length, voicemail" },
   { value: "hangup", label: "hangup", description: "Hang up a call in progress" },
   { value: "status", label: "status", description: "Check the setup" },
@@ -57,7 +60,7 @@ export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void 
       return;
     }
     if (subcommand === "" || subcommand === "status") return manage(ctx);
-    if (subcommand === "contacts" || subcommand === "history" || subcommand === "settings") return manage(ctx, subcommand);
+    if (subcommand === "contacts" || subcommand === "history" || subcommand === "voice" || subcommand === "settings") return manage(ctx, subcommand);
     ctx.ui.notify(`Unknown subcommand "${subcommand}". Run /telnyx, or use ${SUBCOMMANDS.map((item) => item.value).join(", ")}.`, "warning");
   }
 
@@ -98,6 +101,10 @@ export function registerTelnyxCommand(pi: ExtensionAPI, runtime: Runtime): void 
         await forgetCalls(paths);
       },
       verify: () => verifyAgent(config, apiKey),
+      voice:
+        apiKey && config.assistantId
+          ? telnyxVoiceService(new TelnyxClient({ apiKey: apiKey.key, baseUrl: config.baseUrl }), config, pi.exec.bind(pi))
+          : undefined,
     };
   }
 

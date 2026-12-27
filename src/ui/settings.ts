@@ -1,9 +1,9 @@
 import { matchesKey } from "@earendil-works/pi-tui";
 import type { CallConfig, ConfirmPolicy } from "../config.ts";
-import { TextField } from "./field.ts";
 import { wrap, type Hint } from "./kit.ts";
 import { ListView, type Row } from "./list.ts";
 import type { Screen, ScreenContext, ScreenResult } from "./manager.ts";
+import { TextForm } from "./text-form.ts";
 
 const POLICIES: readonly ConfirmPolicy[] = ["unlisted", "always", "never"];
 const MINUTES = [3, 5, 10, 15, 30, 60];
@@ -77,7 +77,7 @@ export class SettingsScreen implements Screen {
   }
 
   #change(id: SettingId, step: 1 | -1): ScreenResult | undefined {
-    if (id === "agentName") return { kind: "push", screen: new AgentNameForm(this.#context) };
+    if (id === "agentName") return { kind: "push", screen: this.#nameForm() };
     this.#context.save((config) => {
       if (id === "confirmCalls") config.confirmCalls = cycle(POLICIES, config.confirmCalls, step);
       else if (id === "maxMinutes") config.maxMinutes = cycle(MINUTES, config.maxMinutes, step);
@@ -86,6 +86,19 @@ export class SettingsScreen implements Screen {
       else if (id === "keepHistory") config.keepHistory = !config.keepHistory;
     }, "Saved.");
     return undefined;
+  }
+
+  #nameForm(): Screen {
+    const options = {
+      label: "Name",
+      value: this.#context.ports.config.agentName,
+      validate: (value: string) => (!value ? "Enter a name." : value.length > 30 ? "Use 30 characters or fewer." : undefined),
+    };
+    return new TextForm(this.#context, "Voice agent's name", options, (name) =>
+      this.#context.save((config) => {
+        config.agentName = name;
+      }, `Saved. The voice agent is now ${name}.`),
+    );
   }
 }
 
@@ -104,43 +117,4 @@ function rows(config: CallConfig): Row[] {
     { id: "keepHistory", label: "Keep recent calls", detail: onOff(config.keepHistory) },
     { id: "agentName", label: "Voice agent's name", detail: config.agentName },
   ];
-}
-
-class AgentNameForm implements Screen {
-  readonly title = "Voice agent's name";
-  readonly #context: ScreenContext;
-  readonly #field: TextField;
-
-  constructor(context: ScreenContext) {
-    this.#context = context;
-    this.#field = new TextField({
-      label: "Name",
-      value: context.ports.config.agentName,
-      validate: (value) => (!value ? "Enter a name." : value.length > 30 ? "Use 30 characters or fewer." : undefined),
-    });
-  }
-
-  body(width: number): string[] {
-    const { theme } = this.#context;
-    const error = this.#field.error();
-    return [...this.#field.render(theme, true, width), ...(error && this.#field.value.trim() === "" ? ["", theme.fg("error", `✕ ${error}`)] : [])];
-  }
-
-  hints(): Hint[] {
-    return [["enter", "save"], ["esc", "cancel"]];
-  }
-
-  handle(data: string): ScreenResult | undefined {
-    if (this.#context.keys.matches(data, "tui.select.cancel")) return { kind: "pop" };
-    if (matchesKey(data, "enter")) {
-      if (!this.#field.isValid()) return undefined;
-      const name = this.#field.value.trim();
-      this.#context.save((config) => {
-        config.agentName = name;
-      }, `Saved. The voice agent is now ${name}.`);
-      return { kind: "pop" };
-    }
-    this.#field.handle(data);
-    return undefined;
-  }
 }

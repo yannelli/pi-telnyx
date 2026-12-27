@@ -112,6 +112,8 @@ export class TranscriptScreen implements Screen {
   readonly #entry: CallEntry;
   #offset = 0;
   #total = 0;
+  #playing: AbortController | undefined;
+  #armed = false;
 
   constructor(context: ScreenContext, entry: CallEntry) {
     this.#context = context;
@@ -137,24 +139,73 @@ export class TranscriptScreen implements Screen {
   }
 
   hints(): Hint[] {
-    return this.#total > PAGE ? [["↑↓", "scroll"], ["pgup pgdn", "page"], ["esc", "back"]] : [["esc", "back"]];
+    const recording: Hint[] = this.#recorded() ? [["p", this.#playing ? "stop" : "play recording"], ["x", "delete recording"]] : [];
+    return [...(this.#total > PAGE ? ([["↑↓", "scroll"]] as Hint[]) : []), ...recording, ["esc", "back"]];
   }
 
   handle(data: string): ScreenResult | undefined {
     const { keys } = this.#context;
     if (keys.matches(data, "tui.select.cancel")) return { kind: "pop" };
+    if (this.#recorded() && matchesKey(data, "p")) this.#play();
+    else if (this.#recorded() && matchesKey(data, "x")) this.#delete();
+    else this.#armed = false;
     if (keys.matches(data, "tui.select.up")) this.#offset = Math.max(0, this.#offset - 1);
     else if (keys.matches(data, "tui.select.down")) this.#offset++;
     else if (matchesKey(data, "pageUp")) this.#offset = Math.max(0, this.#offset - PAGE);
     else if (matchesKey(data, "pageDown")) this.#offset += PAGE;
     return undefined;
   }
+
+  close(): void {
+    this.#playing?.abort();
+  }
+
+  #recorded(): boolean {
+    return this.#entry.record.recorded === true && this.#context.ports.voice !== undefined;
+  }
+
+  #play(): void {
+    if (this.#playing) {
+      this.#playing.abort();
+      this.#playing = undefined;
+      return;
+    }
+    const stop = new AbortController();
+    this.#playing = stop;
+    this.#context.ports.voice
+      ?.playRecording(this.#entry.record.callId, stop.signal)
+      .then(
+        (found) => {
+          if (!found) this.#context.flash("Telnyx has no recording of this call yet.", "warning");
+        },
+        (error: unknown) => {
+          if (!stop.signal.aborted) this.#context.flash(`Could not play it: ${(error as Error).message}`, "error");
+        },
+      )
+      .finally(() => {
+        if (this.#playing === stop) this.#playing = undefined;
+        this.#context.render();
+      });
+  }
+
+  #delete(): void {
+    if (!this.#armed) {
+      this.#armed = true;
+      this.#context.flash("Press x again to delete the recording from Telnyx.", "warning");
+      return;
+    }
+    this.#armed = false;
+    this.#context.ports.voice?.deleteRecording(this.#entry.record.callId).then(
+      (found) => this.#context.flash(found ? "Deleted the recording." : "Telnyx has no recording of this call.", found ? "success" : "warning"),
+      (error: unknown) => this.#context.flash(`Could not delete it: ${(error as Error).message}`, "error"),
+    );
+  }
 }
 
 export function transcriptLines(theme: ThemeLike, entry: CallEntry, agentName: string, width: number): string[] {
   const { record } = entry;
   const callee = record.toName?.split(/\s+/)[0] ?? "Them";
-  const facts = [when(record.startedAt), record.durationSecs !== undefined ? clock(record.durationSecs) : undefined, formatNumber(record.to)];
+  const facts = [when(record.startedAt), record.durationSecs !== undefined ? clock(record.durationSecs) : undefined, formatNumber(record.to), record.recorded ? "recorded" : undefined];
   const lines = [theme.fg("muted", facts.filter(Boolean).join(" · ")), ...wrap(entry.purpose, width).map((line) => theme.bold(line))];
   if (record.questions.length > 0) {
     lines.push("", theme.fg("muted", "Questions"));

@@ -4,17 +4,10 @@ import { defaultConfig, type CallConfig } from "../src/config.ts";
 import type { ApplyEvents, SetupChoices, SetupPlan, SetupService } from "../src/setup-core.ts";
 import type { Assistant } from "../src/telnyx.ts";
 import { SetupWizard, type WizardResult } from "../src/ui/wizard.ts";
-import { KEY, flush, keys, plainTheme, renderer, text, type, widest } from "./ui-helpers.ts";
+import { KEY, assistant, flush, keys, plainTheme, renderer, text, type, widest } from "./ui-helpers.ts";
 
-const ready: Assistant = {
-  id: "assistant-ready",
-  name: "pi-telnyx voice agent",
-  instructions: "{{call_instructions}}",
-  greeting: "{{call_greeting}}",
-  texmlAppId: "app-ready",
-  dynamicVariables: {},
-};
-const legacy: Assistant = { id: "assistant-legacy", name: "Front desk", instructions: "Answer for Acme.", texmlAppId: "app-legacy", dynamicVariables: {} };
+const ready: Assistant = assistant({ id: "assistant-ready", texmlAppId: "app-ready" });
+const legacy: Assistant = assistant({ id: "assistant-legacy", name: "Front desk", instructions: "Answer for Acme.", greeting: undefined, texmlAppId: "app-legacy" });
 const choices: SetupChoices = {
   assistants: [legacy],
   numbers: [

@@ -33,6 +33,8 @@ export interface CallRecord {
   endReason?: string;
   durationSecs?: number;
   conversationId?: string;
+  /** Telnyx was set to record the call. */
+  recorded?: true;
   transcript: TranscriptLine[];
   /** Something the reader must know, such as a hangup that failed. */
   warning?: string;

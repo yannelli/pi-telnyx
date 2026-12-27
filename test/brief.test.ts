@@ -7,12 +7,23 @@ const base: BriefInput = {
   ownerName: "Ada",
   calleeIsOwner: true,
   maxMinutes: 10,
+  recorded: false,
   purpose: "the Friday release",
   tldr: "The release branch is green. One migration needs a decision before Friday.",
   questions: ["Should the migration run during business hours?", "Who signs off on QA?"],
 };
 
 describe("buildGreeting", () => {
+  it("tells everyone but the owner that the call is recorded", () => {
+    assert.equal(
+      buildGreeting({ ...base, recorded: true, calleeIsOwner: false, calleeName: "Grace" }),
+      "Hi Grace, this is Pi, an AI assistant calling for Ada about the Friday release. This call is recorded. Do you have a minute?",
+    );
+    assert.doesNotMatch(buildGreeting({ ...base, recorded: true }), /recorded/);
+    assert.match(buildInstructions({ ...base, recorded: true }), /If they object, apologize/);
+    assert.match(buildInstructions(base), /not recorded, but it is transcribed/);
+  });
+
   it("greets the owner by first name", () => {
     assert.equal(
       buildGreeting({ ...base, ownerName: "Ada Lovelace" }),

@@ -14,6 +14,8 @@ export interface BriefInput extends CallBrief {
   calleeName?: string;
   calleeIsOwner: boolean;
   maxMinutes: number;
+  /** Telnyx records the call, so anyone but the owner must be told. */
+  recorded: boolean;
 }
 
 /** The stored assistant's instructions and greeting are exactly these two variables. */
@@ -35,7 +37,7 @@ export function buildGreeting(input: BriefInput): string {
   }
   const hi = greetingName(input.calleeName);
   const forWhom = input.ownerName ? ` for ${input.ownerName}` : "";
-  return `${hi}, this is ${input.agentName}, an AI assistant calling${forWhom} about ${purpose}. Do you have a minute?`;
+  return `${hi}, this is ${input.agentName}, an AI assistant calling${forWhom} about ${purpose}.${input.recorded ? " This call is recorded." : ""} Do you have a minute?`;
 }
 
 export function buildInstructions(input: BriefInput): string {
@@ -80,6 +82,9 @@ export function buildInstructions(input: BriefInput): string {
       "- Don't read back each answer as you go. Save it for the recap.",
       "- If they interrupt, stop talking and listen.",
       "- If they ask whether you are an AI, say yes.",
+      input.recorded
+        ? "- This call is recorded. If they ask, say so. If they object, apologize, say you will pass that on, and hang up."
+        : "- This call is not recorded, but it is transcribed. Say so if they ask.",
       `- Keep the call under ${input.maxMinutes} minutes. If it runs long, move to the recap.`,
     ].join("\n"),
     [

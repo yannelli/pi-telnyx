@@ -60,6 +60,22 @@ Errors with status 0 (network), 408, 429, or 5xx are retried for 5 polls in a ro
 | `PATCH /phone_numbers/{id}` with `connection_id` | Routes the chosen number to the assistant's TeXML application, after a confirm |
 | `GET /ai/assistants`, `GET /ai/assistants/{id}` | Lists assistants, reads `instructions`, `greeting`, and `telephony_settings.default_texml_app_id` |
 
+## Voice and sound
+
+Read from the [Telnyx OpenAPI spec](https://github.com/team-telnyx/openapi) on 2026-12-26.
+
+| Request | Use |
+| --- | --- |
+| `POST /ai/assistants/{id}` ([reference](https://developers.telnyx.com/api-reference/assistants/update-an-assistant)) | Saves `voice_settings`, `telephony_settings`, `transcription`, and `interruption_settings`. A changed section is sent whole. Each update makes a version and Telnyx keeps 10, so changes go in one request. |
+| `GET /text-to-speech/voices` | The voice list. ElevenLabs voices need an ElevenLabs key and are not listed. |
+| `POST /text-to-speech/speech` with `output_type: "base64_output"` | A sample as `base64_audio`, MP3 |
+| `GET /recordings?filter[call_control_id]=…`, `DELETE /recordings/{id}` | Finds a call's recording by its call id, then plays or deletes it |
+
+- `recording_settings.enabled` defaults to `true` in Telnyx. The template sets `false`.
+- `noise_suppression_config` takes `family`, `size`, and `enhancement_level` for ai-coustics, and `mode` and `attenuation_limit` for DeepFilterNet. Krisp takes nothing.
+- `voice_speed` and `expressive_mode` work with `Telnyx.Ultra.*` voices only.
+- `eager_eot_threshold` must not be above `eot_threshold`.
+
 ## Not used
 
 - Call Control `POST /calls` with `assistant` overrides: it needs a Call Control application with a webhook URL.

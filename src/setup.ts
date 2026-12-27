@@ -11,6 +11,7 @@ import {
   type SetupPlan,
 } from "./setup-core.ts";
 import { TelnyxClient, TelnyxError, type Assistant } from "./telnyx.ts";
+import { summarize } from "./voice-settings.ts";
 
 const CREATE = "Create a new voice agent (recommended)";
 
@@ -73,24 +74,26 @@ export async function runDialogSetup(ctx: ExtensionCommandContext, paths: Config
   return saved;
 }
 
-/** A problem with the configured voice agent, or undefined when pi can brief it. */
-export async function verifyAgent(config: CallConfig, apiKey: ApiKey | undefined): Promise<string | undefined> {
-  if (!apiKey) return "No API key. Run setup.";
-  if (!config.assistantId) return "No voice agent. Run setup.";
+/** The configured voice agent when pi can brief it, or what is wrong with it. */
+export type AgentCheck = { assistant: Assistant } | { problem: string };
+
+export async function verifyAgent(config: CallConfig, apiKey: ApiKey | undefined): Promise<AgentCheck> {
+  if (!apiKey) return { problem: "No API key. Run setup." };
+  if (!config.assistantId) return { problem: "No voice agent. Run setup." };
   let assistant: Assistant | undefined;
   try {
     assistant = await new TelnyxClient({ apiKey: apiKey.key, baseUrl: config.baseUrl, timeoutMs: 10_000 }).getAssistant(config.assistantId);
   } catch (error) {
     if (error instanceof TelnyxError && (error.status === 401 || error.status === 403)) {
-      return apiKey.source === "env" ? "Telnyx rejected TELNYX_API_KEY." : "Telnyx rejected the saved API key. Run setup again.";
+      return { problem: apiKey.source === "env" ? "Telnyx rejected TELNYX_API_KEY." : "Telnyx rejected the saved API key. Run setup again." };
     }
     throw error;
   }
-  if (!assistant) return "The voice agent no longer exists in Telnyx. Run setup again.";
+  if (!assistant) return { problem: "The voice agent no longer exists in Telnyx. Run setup again." };
   const state = readiness(assistant);
-  if (state === "no-line") return "The voice agent has no phone line. Turn on telephony for it in the portal.";
-  if (state === "update") return "The voice agent's script was changed in Telnyx. Run setup again.";
-  return undefined;
+  if (state === "no-line") return { problem: "The voice agent has no phone line. Turn on telephony for it in the portal." };
+  if (state === "update") return { problem: "The voice agent's script was changed in Telnyx. Run setup again." };
+  return { assistant };
 }
 
 /** `/telnyx status` as text, for hosts without the TUI. */
@@ -109,8 +112,9 @@ export async function statusLines(paths: ConfigPaths): Promise<string[]> {
     lines.push("Not ready. Run /telnyx setup.");
     return lines;
   }
-  const problem = await verifyAgent(config, apiKey);
-  lines.push(problem ? `Not ready: ${problem}` : `Ready. Voice agent ${config.assistantId}.`);
+  const check = await verifyAgent(config, apiKey);
+  if ("problem" in check) lines.push(`Not ready: ${check.problem}`);
+  else lines.push(`Voice: ${summarize(check.assistant.settings)}`, `Ready. Voice agent ${config.assistantId}.`);
   return lines;
 }
 
